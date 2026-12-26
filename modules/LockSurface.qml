@@ -23,7 +23,7 @@ WlSessionLockSurface {
     // so loading it synchronously keeps that window imperceptible too).
     color: "black"
 
-    // Same wallpaper Stylix set for the desktop, darkened with a flat
+    // Same wallpaper as the desktop, darkened with a flat
     // scrim so the lock state reads at a glance without a separate asset.
     Image {
         anchors.fill: parent
@@ -66,7 +66,7 @@ WlSessionLockSurface {
         precision: SystemClock.Minutes
     }
 
-    // Theme.fg/dim/border are tuned for Stylix's current polarity against
+    // Theme.fg/dim/border are tuned for the current scheme's polarity against
     // Theme.bg (dark text on a light bg, here) — that assumption breaks
     // against an arbitrary photo + scrim, which is dark regardless of
     // polarity. Everything in this column is pinned to fixed light values

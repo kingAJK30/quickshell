@@ -6,6 +6,7 @@
   writeShellApplication,
   python3,
   coreutils,
+  dconf,
   gnused,
   util-linux,
   matugen,
@@ -49,6 +50,7 @@ writeShellApplication {
   name = "theme-switch";
   runtimeInputs = [
     coreutils
+    dconf
     gnused
     util-linux
     matugen

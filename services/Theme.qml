@@ -16,7 +16,7 @@ Singleton {
     property var current: null
 
     // Which base24 slot plays which role. Until theme-switch has run once
-    // there is no current theme, and the Stylix-provided colors in
+    // there is no current theme, and the Nix-provided colors in
     // ../theme.json stand in.
     readonly property var roles: {
         const theme = root.preview ?? root.current

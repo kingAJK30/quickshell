@@ -7,9 +7,23 @@ let
     inherit schemes;
     inherit (cfg) themes defaultTheme;
   };
+  font = default: description: lib.mkOption {
+    type = lib.types.either lib.types.str lib.types.int;
+    inherit default description;
+  };
 in
 {
+  imports = [ ./apps.nix ];
+
   options.programs.quickshell = {
+    fonts = {
+      mono = font "JetBrainsMono Nerd Font Mono" "Font for the bar, terminal and rofi.";
+      sans = font "Sans" "Font for GTK and Qt apps. \"Sans\" follows fontconfig's default.";
+      size = font 10 "Point size in the bar and rofi.";
+      terminalSize = font 12 "Point size in foot.";
+      appSize = font 12 "Point size in GTK and Qt apps.";
+    };
+
     ollamaChatModel = lib.mkOption {
       type = lib.types.str;
       default = "qwen3:8b";
@@ -20,8 +34,8 @@ in
       type = lib.types.attrs;
       default = { };
       description = ''
-        Theme values written to theme.json (wallpaper, colors, fonts) —
-        shape matches services/Theme.qml's expectations.
+        Fixed wallpaper and colors for the bar, written to theme.json in the
+        shape services/Theme.qml expects. Not needed when `themes` is set.
       '';
     };
 
@@ -30,7 +44,8 @@ in
       description = ''
         Wallpapers and the color scheme each one brings along, switched at
         runtime with the island's wallpaper mode or `theme-switch <name>`.
-        Setting any also runs awww-daemon, which then owns the wallpaper.
+        Setting any also runs awww-daemon, which then owns the wallpaper,
+        and themes the apps listed in nix/apps.nix. Don't combine with Stylix.
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -94,7 +109,9 @@ in
       "quickshell/services".source = "${self}/services";
       "quickshell/shell.qml".source = "${self}/shell.qml";
 
-      "quickshell/theme.json".text = builtins.toJSON config.programs.quickshell.theme;
+      "quickshell/theme.json".text = builtins.toJSON (
+        { fonts = { inherit (cfg.fonts) mono size; }; } // cfg.theme
+      );
       "quickshell/ask.json".text = builtins.toJSON { model = config.programs.quickshell.ollamaChatModel; };
     };
   };

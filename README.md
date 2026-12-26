@@ -7,7 +7,9 @@ session menu, or a control center. The same config also provides the desktop's
 notification daemon and a lock screen.
 
 The look is deliberately plain: sharp corners, 1px outlines, text only. Tray
-icons and wallpaper thumbnails are the exceptions. All colors and fonts come from your theme.
+icons and wallpaper thumbnails are the exceptions. Each wallpaper
+brings its own color scheme, and picking one from the island themes the rest of
+the desktop to match.
 
 <!-- TODO: add a screenshot or short GIF of the bar and the island expanded.
      e.g. docs/screenshot.png, then: ![The bar with the launcher open](docs/screenshot.png) -->
@@ -65,8 +67,9 @@ Set these under `programs.quickshell` in home-manager:
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `theme` | `{ }` | Colors, fonts and wallpaper, written to `theme.json`. Shape is defined by `services/Theme.qml`. Normally filled in from Stylix. |
-| `themes` | `{ }` | Wallpapers, each paired with a [base24 scheme](https://tinted-theming.github.io/tinted-gallery/): `{ name = { image = ./x.jpg; scheme = "tomorrow-night"; }; }`. Installs `theme-switch` and runs awww for the wallpaper, so nothing else (swaybg, sway's `output bg`) should set one. |
+| `fonts` | JetBrainsMono, `Sans` | `mono`, `sans`, `size`, `terminalSize` and `appSize`. |
+| `theme` | `{ }` | Fixed colors and wallpaper for the bar only, if you don't use `themes`. Shape is defined by `services/Theme.qml`. |
+| `themes` | `{ }` | Wallpapers, each paired with a [base24 scheme](https://tinted-theming.github.io/tinted-gallery/): `{ name = { image = ./x.jpg; scheme = "tomorrow-night"; }; }`. Installs `theme-switch` and runs awww for the wallpaper, so nothing else (swaybg, sway's `output bg`) should set one. Also themes sway, foot, Neovim, rofi, zathura, fzf, GTK and Qt. Don't combine with Stylix. |
 | `defaultTheme` | first theme | Theme used until you pick one. Your choice is remembered across logins and rebuilds. |
 | `ollamaChatModel` | `"qwen3:8b"` | Model used by the Ollama chat mode, written to `ask.json`. |
 

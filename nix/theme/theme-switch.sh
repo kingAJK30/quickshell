@@ -10,7 +10,7 @@ usage: theme-switch NAME       switch to a theme
        theme-switch --list     print theme names
        theme-switch --json     print every theme in full
        theme-switch --render   rewrite the current theme's files, nothing else
-       theme-switch --restore  show the current theme's wallpaper, no transition
+       theme-switch --restore  set up the current theme at login, no transition
 EOF
   exit 2
 }
@@ -58,8 +58,20 @@ if [[ "$name" == */* || ! -f "$theme" ]]; then
 fi
 wallpaper="$(field wallpaper "$theme")"
 
+# Light/dark preference and GTK 3 theme. Running GTK, libadwaita and portal
+# apps (browsers included) follow these live.
+set_desktop_variant() {
+  local variant gtk_theme=adw-gtk3 key=/org/gnome/desktop/interface
+  variant="$(field variant "$theme")"
+  [ "$variant" = light ] || gtk_theme=adw-gtk3-dark
+  dconf write "$key/color-scheme" "'prefer-$variant'" &&
+    dconf write "$key/gtk-theme" "'$gtk_theme'" ||
+    echo "theme-switch: could not set the light/dark preference" >&2
+}
+
 # Runs right after awww-daemon starts, so give it a moment to come up.
 if [ "$mode" = restore ]; then
+  set_desktop_variant
   for _ in {1..50}; do
     if awww query >/dev/null 2>&1; then
       exec awww img "$wallpaper" --transition-type none
@@ -114,6 +126,8 @@ done
 mv "$staging/theme.json" "$state/theme.json"
 
 [ "$mode" = switch ] || exit 0
+
+set_desktop_variant
 
 if [ -n "${SWAYSOCK:-}" ]; then
   while read -r line; do
