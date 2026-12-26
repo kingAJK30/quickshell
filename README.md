@@ -66,6 +66,7 @@ Set these under `programs.quickshell` in home-manager:
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `theme` | `{ }` | Colors, fonts and wallpaper, written to `theme.json`. Shape is defined by `services/Theme.qml`. Normally filled in from Stylix. |
+| `themes` | `{ }` | Wallpapers, each paired with a [base24 scheme](https://tinted-theming.github.io/tinted-gallery/): `{ name = { image = ./x.jpg; scheme = "tomorrow-night"; }; }`. Installs `theme-switch`. |
 | `ollamaChatModel` | `"qwen3:8b"` | Model used by the Ollama chat mode, written to `ask.json`. |
 
 ## Usage

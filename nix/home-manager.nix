@@ -1,4 +1,4 @@
-{ self }:
+{ self, schemes }:
 { config, lib, pkgs, ... }:
 {
   options.programs.quickshell = {
@@ -16,6 +16,29 @@
         shape matches services/Theme.qml's expectations.
       '';
     };
+
+    themes = lib.mkOption {
+      default = { };
+      description = ''
+        Wallpapers and the color scheme each one brings along, switched at
+        runtime with `theme-switch <name>`. Setting any installs that command.
+      '';
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            image = lib.mkOption {
+              type = lib.types.path;
+              description = "Wallpaper image.";
+            };
+            scheme = lib.mkOption {
+              type = lib.types.str;
+              example = "tomorrow-night";
+              description = "File name, without .yaml, of a base24 scheme from tinted-theming/schemes.";
+            };
+          };
+        }
+      );
+    };
   };
 
   config = {
@@ -23,7 +46,13 @@
       pkgs.quickshell
       pkgs.curl
       pkgs.cava
-    ];
+    ]
+    ++ lib.optional (config.programs.quickshell.themes != { }) (
+      pkgs.callPackage ./theme {
+        inherit schemes;
+        inherit (config.programs.quickshell) themes;
+      }
+    );
 
     wayland.windowManager.sway.config.startup = lib.mkIf config.wayland.windowManager.sway.enable [
       { command = "${pkgs.quickshell}/bin/quickshell"; }
