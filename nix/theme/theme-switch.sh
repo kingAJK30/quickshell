@@ -101,10 +101,52 @@ fi
 exec 9>"$state/.lock"
 flock 9
 
-# Started first and left to run beside the rest: the colors take about as long
-# to render as the picture to load, so everything changes together without one
-# waiting for the other. It grows out of the island (awww's y axis starts at
-# the bottom).
+# Fills in templates with a theme: render THEME_FILE OUT_DIR TEMPLATE...
+render() {
+  local theme="$1" out="$2" config="$2/.matugen.toml" template file
+  shift 2
+  echo "[config]" >"$config"
+  for template in "$@"; do
+    file="${template##*/}"
+    printf '[templates."%s"]\ninput_path = "%s"\noutput_path = "%s"\n' \
+      "${file%%.*}" "$template" "$out/$file" >>"$config"
+  done
+  matugen --quiet --config "$config" json "$theme"
+}
+
+# Staged inside the state directory so each mv below is an atomic rename and
+# no app ever reads a half-written file.
+staging="$(mktemp -d "$state/.staging.XXXXXX")"
+trap 'rm -rf "$staging"' EXIT
+
+# A GTK 3 theme per wallpaper, not user CSS: GTK reads user CSS only at
+# startup, and its colors would then override every later theme.
+gtk_theme_for() {
+  local file="$THEMES/$1.json" dir="$data/quickshell-$1/gtk-3.0" adw="adw-gtk3"
+  [ "$(field variant "$file")" = light ] || adw="adw-gtk3-dark"
+  mkdir -p "$dir" "$staging/.gtk"
+  render "$file" "$staging/.gtk" "$TEMPLATES/gtk.css"
+  {
+    echo "@import url(\"file://$ADW_GTK3/$adw/gtk-3.0/gtk.css\");"
+    cat "$staging/.gtk/gtk.css"
+  } >"$staging/.gtk/full.css"
+  mv "$staging/.gtk/full.css" "$dir/gtk.css"
+}
+
+if [ "$mode" = render ]; then
+  for file in "$THEMES"/*.json; do gtk_theme_for "$(basename "$file" .json)"; done
+  for dir in "$data"/quickshell-*; do
+    [ -f "$THEMES/${dir##*/quickshell-}.json" ] || rm -rf "$dir"
+  done
+else
+  # Before anything else: browsers are the slowest to follow, by far.
+  [ -f "$data/$gtk_theme/gtk-3.0/gtk.css" ] || gtk_theme_for "$name"
+  set_desktop_theme &
+fi
+
+# Left to run beside the rest: the colors take about as long to render as the
+# picture to load, so neither waits for the other. It grows out of the island
+# (awww's y axis starts at the bottom).
 show_wallpaper() {
   if ! awww query >/dev/null 2>&1; then
     echo "theme-switch: awww-daemon is not running, wallpaper unchanged" >&2
@@ -120,40 +162,12 @@ show_wallpaper() {
 }
 if [ "$mode" = switch ]; then show_wallpaper & fi
 
-# Staged inside the state directory so each mv below is an atomic rename and
-# no app ever reads a half-written file.
-staging="$(mktemp -d "$state/.staging.XXXXXX")"
-trap 'rm -rf "$staging"' EXIT
-
-config="$staging/.matugen.toml"
-echo "[config]" >"$config"
-for template in "$TEMPLATES"/*; do
-  file="$(basename "$template")"
-  printf '[templates."%s"]\ninput_path = "%s"\noutput_path = "%s"\n' \
-    "${file%%.*}" "$template" "$staging/$file" >>"$config"
-done
-matugen --quiet --config "$config" json "$theme"
+render "$theme" "$staging" "$TEMPLATES"/*
 install -m 644 "$theme" "$staging/theme.json"
-
-# A GTK 3 theme per wallpaper, not user CSS: GTK reads user CSS only at
-# startup, and its colors would then override every later theme.
-adw="adw-gtk3"
-[ "$variant" = light ] || adw="adw-gtk3-dark"
-mkdir -p "$data/$gtk_theme/gtk-3.0"
-{
-  echo "@import url(\"file://$ADW_GTK3/$adw/gtk-3.0/gtk.css\");"
-  cat "$staging/gtk.css"
-} >"$staging/.gtk3.css"
-mv "$staging/.gtk3.css" "$data/$gtk_theme/gtk-3.0/gtk.css"
-for dir in "$data"/quickshell-*; do
-  [ -f "$THEMES/${dir##*/quickshell-}.json" ] || rm -rf "$dir"
-done
 
 # The bar and Neovim follow these files by themselves.
 mv "$staging"/* "$state"
 [ "$mode" = switch ] || exit 0
-
-set_desktop_theme &
 
 # qt5ct and qt6ct make running apps re-read their colors when anything changes
 # in these directories.

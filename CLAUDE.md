@@ -78,6 +78,23 @@ fonts or the ollama model change.
   windows without display scaling. The bar follows `Theme.preview`, which can be
   ahead of the desktop. `theme-switch` on the command line uses awww's own
   transition instead. Test on two monitors with different scales.
+  The picker is in every picture taken while it is open, so `Themes.prepare()`
+  takes a clean one before it opens; for other themes, `Themes.rebuilt` puts that
+  part back together so the picker can close mid-wave.
+  Moving content (`motion.frag`, `motionfill.frag`), and the whole video around it
+  (`MotionAreas.qml`), shows live instead of from a
+  picture, so videos keep playing. Anything else can't follow a scroll, so the first
+  scroll or click ends the wave (`Themes.rush()`); sway needs its pointer nudged to
+  notice the overlay. The
+  wave starts once the apps on screen have recolored: `Themes.slowApps` lists those
+  that need long, and the very slow ones only hold back their own monitor. Don't
+  capture windows during a switch, browsers then take twice as long. Never use a
+  recursive `ShaderEffectSource`
+  here: Qt crashes when its window closes.
+- `Center.qml` holds two loaders so one mode fades into the next. A mode item that
+  never resizes can set `centered: true`.
+- `trayicon.frag` (compiled like `reveal.frag`) tints colorless tray icons to the
+  theme and leaves colored ones alone unless they would be hard to see.
 - `nix/theme/`: the `theme-switch` command, which themes the whole desktop.
   It renders every file in
   `templates/` with matugen to `~/.local/state/theme/`, changes the wallpaper

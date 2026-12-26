@@ -78,6 +78,7 @@ in
       pkgs.quickshell
       pkgs.curl
       pkgs.cava
+      pkgs.grim
     ]
     ++ lib.optional themed theme-switch;
 

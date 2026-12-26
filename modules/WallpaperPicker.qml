@@ -10,12 +10,15 @@ Item {
 
     readonly property int inset: 8
     readonly property int gap: 8
-    readonly property int thumbWidth: 208
+    readonly property int thumbWidth: Theme.thumbWidth
     readonly property int thumbHeight: 117
     readonly property int maxVisible: 3
 
     readonly property bool empty: Themes.list.length === 0
     readonly property var selected: Themes.list[strip.currentIndex] ?? null
+
+    // See Center.qml.
+    readonly property bool centered: true
 
     function focusInput() { root.forceActiveFocus() }
 
@@ -87,14 +90,10 @@ Item {
 
                 Behavior on opacity { NumberAnimation { duration: Theme.motionMicro; easing.type: Theme.snapEasing } }
 
-                Image {
+                ThemeThumbnail {
                     anchors.fill: parent
                     anchors.margins: 1
-                    source: "file://" + thumb.modelData.wallpaper
-                    // Decode at thumbnail size: these are full 4K images.
-                    sourceSize.width: root.thumbWidth * Screen.devicePixelRatio
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                    theme: thumb.modelData
                 }
 
                 MouseArea {
@@ -115,7 +114,7 @@ Item {
                 anchors.rightMargin: root.gap
                 elide: Text.ElideRight
                 color: Theme.fg
-                text: root.selected ? root.selected.name.toUpperCase() : ""
+                text: root.selected ? root.selected.name.replace(/-/g, " ").toUpperCase() : ""
             }
 
             // The selected theme's own accents, not Theme's roles.

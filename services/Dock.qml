@@ -48,6 +48,7 @@ Singleton {
 
     function openMode(m) {
         root.pendingMode = m
+        root.closeWanted = false
         focusQuery.restart()
     }
 
@@ -63,7 +64,9 @@ Singleton {
                 } catch (e) {
                     root.activeScreenName = ""
                 }
-                root.mode = root.pendingMode
+                const open = () => root.mode = root.pendingMode
+                if (root.pendingMode === "wallpaper" && root.mode === "idle") Themes.prepare(open)
+                else open()
             }
         }
     }
@@ -100,11 +103,20 @@ Singleton {
         showToast(next)
     }
 
+    property bool closeWanted: false
+
     function closePinned() {
         if (!root.pinned) return
+        root.closeWanted = root.mode === "wallpaper" && !Themes.canClose
+        if (root.closeWanted) return
         root.currentToast = null
         root.mode = "idle"
         drain()
+    }
+
+    Connections {
+        target: Themes
+        function onCanCloseChanged() { if (root.closeWanted) root.closePinned() }
     }
 
     Timer {

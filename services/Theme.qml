@@ -49,6 +49,8 @@ Singleton {
     readonly property int fontSize: adapter.fonts.size
     readonly property int rowHeight: 32
     readonly property int barMargin: 2
+    // The wallpaper picker's thumbnails, 16:9.
+    readonly property int thumbWidth: 208
     readonly property string wallpaper: root.current?.wallpaper ?? adapter.wallpaper
 
     // Shared motion profile: one mechanical "robot" language for every

@@ -27,8 +27,13 @@ Rectangle {
     // pixel-snaps against the rectangle's current geometry every frame;
     // leaving that geometry fractional for the whole animation is what
     // made the bottom border edge flicker during a resize.
-    property real animWidth: active && loader.item ? loader.item.implicitWidth + border.width * 2 : equalizer.width + 16
-    property real animHeight: active && loader.item ? loader.item.implicitHeight + border.width * 2 : rowHeight
+    readonly property real targetWidth: active && loader.item ? loader.item.implicitWidth + border.width * 2 : equalizer.width + 16
+    readonly property real targetHeight: active && loader.item ? loader.item.implicitHeight + border.width * 2 : rowHeight
+    property real animWidth: targetWidth
+    property real animHeight: targetHeight
+    // The tallest this gets during the current animation; see Bar.qml.
+    property real reservedHeight: rowHeight
+    onTargetHeightChanged: reservedHeight = Math.max(reservedHeight, targetHeight)
     width: Math.round(animWidth)
     height: Math.round(animHeight)
 
@@ -43,7 +48,13 @@ Rectangle {
     // streamed token in AskOllama), and overshoot compounding across rapid
     // small resizes is what reads as shaking rather than settling.
     Behavior on animWidth { NumberAnimation { duration: Theme.motionMacro; easing.type: Theme.snapEasing } }
-    Behavior on animHeight { NumberAnimation { duration: Theme.motionMacro; easing.type: Theme.snapEasing } }
+    Behavior on animHeight {
+        NumberAnimation {
+            duration: Theme.motionMacro
+            easing.type: Theme.snapEasing
+            onRunningChanged: if (!running) root.reservedHeight = root.targetHeight
+        }
+    }
     Behavior on border.color { ColorAnimation { duration: Theme.motionMicro; easing.type: Theme.snapEasing } }
 
     // Clipping lives on this inner wrapper, not on root: clip on a
@@ -64,7 +75,7 @@ Rectangle {
             paused: root.active
         }
 
-        // Whatever this Loader holds is a "mode item": it must expose
+        // Whatever a ModeLoader holds is a "mode item": it must expose
         // implicitWidth/implicitHeight (read above for animWidth/
         // animHeight), may expose borderColor (read above for
         // border.color), and may expose focusInput() (called below on
@@ -73,20 +84,71 @@ Rectangle {
         // nothing enforces it, so a new mode that forgets a member just
         // renders at size 0 with no error (see this folder's CLAUDE.md,
         // "Verifying").
-        Loader {
-            id: loader
-            // Pinned to a fixed corner rather than anchors.centerIn: the
-            // box's width/height already track this content's size almost
-            // exactly, so centering gained nothing — and because the box
-            // animates its size smoothly while content resizes in a step
-            // (one more line, one more token), centerIn was recomputing
-            // against the parent's still-mid-animation size every frame,
-            // making content visibly jump before the border caught up.
-            anchors.top: parent.top
-            anchors.left: parent.left
-            active: root.active
-            sourceComponent: root.modeComponents[Dock.mode] ?? null
-            onLoaded: if (item.focusInput) item.focusInput()
+        // There are two, so that one mode fades into the next while the box
+        // changes size around them.
+        ModeLoader { id: first }
+        ModeLoader { id: second }
+    }
+
+    property ModeLoader loader: first
+    readonly property Component content: active ? modeComponents[Dock.mode] ?? null : null
+    onContentChanged: {
+        const old = loader
+        loader = old === first ? second : first
+        old.leave()
+        loader.show(content)
+    }
+
+    component ModeLoader: Loader {
+        id: slot
+        // A toast is bound to Dock.currentToast, which is gone by now.
+        property bool canLinger: false
+
+        function show(component) {
+            fade.stop()
+            opacity = 0
+            canLinger = Dock.pinned
+            sourceComponent = component
+            fade.to = 1
+            fade.start()
+        }
+        function leave() {
+            fade.stop()
+            fade.to = 0
+            if (canLinger) fade.start()
+            else sourceComponent = null
+        }
+
+        // Pinned to a fixed corner rather than anchors.centerIn: the
+        // box's width/height already track this content's size almost
+        // exactly, so centering gained nothing — and because the box
+        // animates its size smoothly while content resizes in a step
+        // (one more line, one more token), centerIn was recomputing
+        // against the parent's still-mid-animation size every frame,
+        // making content visibly jump before the border caught up.
+        // A mode item that never resizes can set centered instead, and the
+        // box opens and closes around it.
+        anchors.top: parent.top
+        x: item?.centered ? Math.round((parent.width - item.implicitWidth) / 2) : 0
+        enabled: root.loader === slot
+        onLoaded: if (item.focusInput) item.focusInput()
+
+        NumberAnimation {
+            id: fade
+            target: slot
+            property: "opacity"
+            duration: Theme.motionMicro
+            onFinished: if (root.loader !== slot) slot.sourceComponent = null
+        }
+    }
+
+    // Decoded ahead of time, so the picker never opens with empty frames.
+    Repeater {
+        model: Themes.list
+        ThemeThumbnail {
+            required property var modelData
+            theme: modelData
+            visible: false
         }
     }
 

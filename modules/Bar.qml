@@ -26,8 +26,9 @@ PanelWindow {
     // The window's visible height grows to fit the dock's expanded content,
     // but exclusiveZone stays pinned to the slim row height, so windows
     // below never get pushed down by the expansion - it just floats over
-    // them.
-    implicitHeight: Math.max(rowHeight, center.height)
+    // them. Sized for the whole of an animation at once: resizing a window every
+    // frame can't keep up, and cuts off the bottom.
+    implicitHeight: Math.max(rowHeight, center.height, center.reservedHeight)
     exclusiveZone: rowHeight
     color: "transparent"
 
@@ -40,7 +41,7 @@ PanelWindow {
     }
 
     Item {
-        id: content
+        id: barSides
         anchors.fill: parent
 
         Left {
@@ -49,13 +50,6 @@ PanelWindow {
             anchors.top: parent.top
             anchors.left: parent.left
             minWidth: win.sideWidth
-        }
-
-        Center {
-            id: center
-            hostWindow: win
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
         }
 
         Right {
@@ -68,9 +62,16 @@ PanelWindow {
         }
     }
 
+    Center {
+        id: center
+        hostWindow: win
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+    }
+
     ThemeReveal {
         screen: win.modelData
         island: center
-        bar: content
+        sides: barSides
     }
 }
