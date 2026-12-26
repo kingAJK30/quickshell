@@ -44,7 +44,6 @@ Rectangle {
     // small resizes is what reads as shaking rather than settling.
     Behavior on animWidth { NumberAnimation { duration: Theme.motionMacro; easing.type: Theme.snapEasing } }
     Behavior on animHeight { NumberAnimation { duration: Theme.motionMacro; easing.type: Theme.snapEasing } }
-    Behavior on color { ColorAnimation { duration: Theme.motionMicro; easing.type: Theme.snapEasing } }
     Behavior on border.color { ColorAnimation { duration: Theme.motionMicro; easing.type: Theme.snapEasing } }
 
     // Clipping lives on this inner wrapper, not on root: clip on a

@@ -61,8 +61,13 @@ colors or the ollama model change.
   nix-refactor sets from Stylix and host config) and read by
   `services/Theme.qml` / `services/OllamaConfig.qml`. Both are gitignored.
   Never edit or commit them.
+- `Theme.qml` takes colors and wallpaper from `~/.local/state/theme/theme.json`
+  once `theme-switch` has run, and from the Nix `theme.json` before that. Fonts
+  always come from the Nix one. It fades theme changes itself, so don't add a
+  `Behavior` to a color that only ever follows `Theme`. Set `Theme.preview` to
+  a theme object to try it in the bar; `null` reverts.
 - `nix/theme/`: the `theme-switch` command, which is replacing Stylix (migration
-  in progress; the bar doesn't read its output yet). It renders every file in
+  in progress). It renders every file in
   `templates/` with matugen to `~/.local/state/theme/`, changes the wallpaper
   with awww (swww's new name) and recolors running apps. Colors come unmodified
   from the pinned `schemes` flake input; matugen only fills in templates and
