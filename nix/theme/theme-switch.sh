@@ -1,4 +1,5 @@
-# Wrapped by default.nix, which sets THEMES, DEFAULT_THEME, TEMPLATES and PATH.
+# Wrapped by default.nix, which sets THEMES, DEFAULT_THEME, TEMPLATES, ADW_GTK3
+# and PATH.
 #
 # Renders every file in TEMPLATES to the same name in the state directory, so
 # supporting another app means adding a template (plus a live reload below, if
@@ -58,20 +59,23 @@ if [[ "$name" == */* || ! -f "$theme" ]]; then
 fi
 wallpaper="$(field wallpaper "$theme")"
 
-# Light/dark preference and GTK 3 theme. Running GTK, libadwaita and portal
-# apps (browsers included) follow these live.
-set_desktop_variant() {
-  local variant gtk_theme=adw-gtk3 key=/org/gnome/desktop/interface
-  variant="$(field variant "$theme")"
-  [ "$variant" = light ] || gtk_theme=adw-gtk3-dark
+variant="$(field variant "$theme")"
+data="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
+gtk_theme="quickshell-$name"
+
+# Running apps follow both of these live: GTK 3 reloads when the theme name
+# changes, and Electron, browsers and libadwaita watch color-scheme through
+# the desktop portal.
+set_desktop_theme() {
+  local key=/org/gnome/desktop/interface
   dconf write "$key/color-scheme" "'prefer-$variant'" &&
     dconf write "$key/gtk-theme" "'$gtk_theme'" ||
-    echo "theme-switch: could not set the light/dark preference" >&2
+    echo "theme-switch: could not set the desktop theme" >&2
 }
 
 # Runs right after awww-daemon starts, so give it a moment to come up.
 if [ "$mode" = restore ]; then
-  set_desktop_variant
+  set_desktop_theme
   for _ in {1..50}; do
     if awww query >/dev/null 2>&1; then
       exec awww img "$wallpaper" --transition-type none
@@ -125,9 +129,29 @@ for template in "$TEMPLATES"/*; do
 done
 mv "$staging/theme.json" "$state/theme.json"
 
+# A GTK 3 theme per wallpaper, not user CSS: GTK reads user CSS only at
+# startup, and its colors would then override every later theme.
+adw="adw-gtk3"
+[ "$variant" = light ] || adw="adw-gtk3-dark"
+mkdir -p "$data/$gtk_theme/gtk-3.0"
+{
+  echo "@import url(\"file://$ADW_GTK3/$adw/gtk-3.0/gtk.css\");"
+  cat "$state/gtk.css"
+} >"$staging/gtk3.css"
+mv "$staging/gtk3.css" "$data/$gtk_theme/gtk-3.0/gtk.css"
+for dir in "$data"/quickshell-*; do
+  [ -f "$THEMES/${dir##*/quickshell-}.json" ] || rm -rf "$dir"
+done
+
 [ "$mode" = switch ] || exit 0
 
-set_desktop_variant
+set_desktop_theme
+
+# qt5ct and qt6ct make running apps re-read their colors when anything changes
+# in these directories.
+for dir in "${XDG_CONFIG_HOME:-$HOME/.config}"/qt{5,6}ct; do
+  [ ! -d "$dir" ] || rm -f "$(mktemp "$dir/.reload.XXXXXX")"
+done
 
 if [ -n "${SWAYSOCK:-}" ]; then
   while read -r line; do

@@ -21,6 +21,17 @@ let
     fixed="${fonts.mono},${toString fonts.appSize}"
     general="${fonts.sans},${toString fonts.appSize}"
   '';
+
+  # They wait 3 seconds after a change before recoloring running apps, which
+  # would leave Qt windows trailing behind the rest of a switch.
+  instantReload =
+    package:
+    package.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        file=$(find . -name '*platformtheme.cpp')
+        substituteInPlace $file --replace-fail 'setInterval(3000)' 'setInterval(50)'
+      '';
+    });
 in
 {
   config = lib.mkIf (cfg.themes != { }) (
@@ -79,16 +90,16 @@ in
       })
 
       {
-        # No gtk.theme: it would pin the light or dark variant on every rebuild.
-        # theme-switch sets that through dconf instead.
-        home.packages = [ pkgs.adw-gtk3 ];
+        # No gtk.theme: it would reset the theme on every rebuild. theme-switch
+        # writes a GTK 3 theme per wallpaper and selects it through dconf.
         gtk = {
           enable = true;
           font = {
             name = fonts.sans;
             size = fonts.appSize;
           };
-          gtk3.extraCss = ''@import url("file://${themeFile "gtk.css"}");'';
+          # libadwaita ignores themes, so GTK 4 gets its colors as user CSS,
+          # which apps only read at startup.
           gtk4.extraCss = ''
             @import url("file://${pkgs.adw-gtk3}/share/themes/adw-gtk3/gtk-4.0/gtk.css");
             @import url("file://${themeFile "gtk.css"}");
@@ -97,7 +108,13 @@ in
 
         qt = {
           enable = true;
-          platformTheme.name = "qtct";
+          platformTheme = {
+            name = "qtct";
+            package = [
+              (instantReload pkgs.libsForQt5.qt5ct)
+              (instantReload pkgs.qt6Packages.qt6ct)
+            ];
+          };
         };
         xdg.configFile."qt5ct/qt5ct.conf".text = qtct;
         xdg.configFile."qt6ct/qt6ct.conf".text = qtct;

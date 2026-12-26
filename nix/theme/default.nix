@@ -7,6 +7,7 @@
   python3,
   coreutils,
   dconf,
+  adw-gtk3,
   gnused,
   util-linux,
   matugen,
@@ -60,6 +61,7 @@ writeShellApplication {
   runtimeEnv = {
     THEMES = "${themeDir}";
     DEFAULT_THEME = defaultTheme;
+    ADW_GTK3 = "${adw-gtk3}/share/themes";
     TEMPLATES = "${./templates}";
   };
   text = builtins.readFile ./theme-switch.sh;

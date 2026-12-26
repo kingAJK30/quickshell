@@ -1,4 +1,5 @@
-/* Named colors read by adw-gtk3 and libadwaita. */
+/* Named colors read by adw-gtk3 and libadwaita. Also the body of the GTK 3
+   theme that theme-switch builds. */
 @define-color accent_color {{colors.base0D}};
 @define-color accent_bg_color {{colors.base0D}};
 @define-color accent_fg_color {{colors.base00}};

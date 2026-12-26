@@ -75,12 +75,15 @@ fonts or the ollama model change.
   from the pinned `schemes` flake input; matugen only fills in templates and
   never picks colors. New app = new template file.
   `nix/home-manager.nix` runs `--render` on activation (files only) and
-  `--restore` when awww-daemon starts (wallpaper only). Test it in a nested sway in
+  `--restore` when awww-daemon starts (wallpaper and desktop theme). Test it in a nested sway in
   its own pid namespace: it recolors every foot terminal the user has open.
 - `nix/`: this flake's two module outputs. Nothing QML-related belongs here;
   nothing host-specific belongs here either — that stays options that
   nix-refactor sets. `nix/apps.nix` points each app (sway, foot, nvim, rofi,
   zathura, GTK, Qt) at its rendered file, so a new template needs a block there.
+  Open apps must recolor too: GTK 3 through a theme per wallpaper (user CSS is
+  only read at startup), Qt through patched qt5ct/qt6ct, Electron and browsers
+  through the portal's color-scheme (light/dark only).
 
 ## Rules
 - Colors and fonts come only from the `Theme` singleton. No hex values, no font names.
