@@ -3,6 +3,7 @@
 let
   cfg = config.programs.quickshell;
   themed = cfg.themes != { };
+  inherit (config.wayland.windowManager) sway;
   theme-switch = pkgs.callPackage ./theme {
     inherit schemes;
     inherit (cfg) themes defaultTheme;
@@ -95,9 +96,20 @@ in
 
     services.awww.enable = lib.mkIf themed true;
     # "-": a missing wallpaper is no reason to stop the daemon.
-    systemd.user.services.awww = lib.mkIf themed {
-      Service.ExecStartPost = "-${lib.getExe theme-switch} --restore";
-    };
+    systemd.user.services.awww = lib.mkIf themed (
+      lib.mkMerge [
+        { Service.ExecStartPost = "-${lib.getExe theme-switch} --restore"; }
+
+        # NixOS reaches graphical-session.target before sway has set
+        # WAYLAND_DISPLAY, and the unit is then skipped for the whole session.
+        # sway starts its own target only once that is set.
+        (lib.mkIf (sway.enable && sway.systemd.enable) {
+          Install.WantedBy = lib.mkForce [ "sway-session.target" ];
+          Unit.After = lib.mkForce [ "sway-session.target" ];
+          Unit.PartOf = lib.mkForce [ "sway-session.target" ];
+        })
+      ]
+    );
 
     wayland.windowManager.sway.config.startup = lib.mkIf config.wayland.windowManager.sway.enable [
       { command = "${pkgs.quickshell}/bin/quickshell"; }

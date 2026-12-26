@@ -73,16 +73,26 @@ set_desktop_theme() {
     echo "theme-switch: could not set the desktop theme" >&2
 }
 
-# Runs right after awww-daemon starts, so give it a moment to come up.
+# Runs right after awww-daemon starts, so give it a moment to come up. The
+# daemon also reloads each monitor's last picture from its cache, which is out
+# of date if the theme changed while it wasn't running, and that can land after
+# ours. So only stop once every monitor has kept the right one for a second.
 if [ "$mode" = restore ]; then
   set_desktop_theme
+  steady=0
   for _ in {1..50}; do
-    if awww query >/dev/null 2>&1; then
-      exec awww img "$wallpaper" --transition-type none
+    if monitors="$(awww query 2>/dev/null)"; then
+      if [ -z "$monitors" ] || grep -qvF "$wallpaper" <<<"$monitors"; then
+        steady=0
+        awww img "$wallpaper" --transition-type none || true
+      else
+        steady=$((steady + 1))
+        [ "$steady" -lt 10 ] || exit 0
+      fi
     fi
     sleep 0.1
   done
-  echo "theme-switch: awww-daemon is not running" >&2
+  echo "theme-switch: could not set the wallpaper on every monitor" >&2
   exit 1
 fi
 
