@@ -2,24 +2,72 @@ import QtQuick
 import "../components"
 import "../services"
 
+// The action menu: Finder decides what is listed and what choosing it does.
 Item {
     id: root
 
-    function focusInput() { search.focusInput() }
-
-    // Not a binding: starting an app changes the order, and the list should not
+    readonly property int inset: 6
+    // The short list this was opened on, if any, comes before the usual tabs.
+    readonly property var tabs: (Dock.view ? [Dock.view] : []).concat(Finder.tabs)
+    property string tab: root.tabs[0]
+    // Something that asks for a second Enter, after the first.
+    property string armed: ""
+    // Showing what the AI says instead of the list.
+    property bool answering: false
+    // Not a binding: using something changes the order, and the list should not
     // reshuffle while it closes.
     property var entries: []
-    function refresh() { root.entries = Apps.find(search.text) }
-    Component.onCompleted: refresh()
-    Connections {
-        target: Apps
-        function onAllChanged() { root.refresh() }
+    readonly property var current: root.answering ? null : root.entries[list.selected] ?? null
+
+    function focusInput() { search.focusInput() }
+    function refresh() {
+        root.armed = ""
+        root.entries = Finder.find(search.text, root.tab)
+        // Better something from elsewhere than nothing.
+        if (root.entries.length === 0 && !["APPS", "ALL"].includes(root.tab) && search.text.trim()) show("APPS")
+    }
+    function show(tab) {
+        root.endAnswer()
+        root.tab = tab
+        root.refresh()
+    }
+    function showNext(step) {
+        const count = root.tabs.length
+        root.show(root.tabs[(root.tabs.indexOf(root.tab) + step + count) % count])
+    }
+    function endAnswer() {
+        if (!root.answering) return
+        answer.stop()
+        root.answering = false
+    }
+    function status(item) {
+        if (root.armed === item.id) return "ENTER AGAIN"
+        // Next to other things, a window looks just like its app.
+        if (item.id === "window" && root.tab !== "WINDOWS") return "WINDOW"
+        return [item.state?.() ?? "", Finder.keysFor(item)].filter(s => s).join("  ") || (item.hint ?? "")
     }
 
-    readonly property int inset: 6
+    Component.onCompleted: {
+        Shortcuts.refresh() // sway may have been reloaded
+        refresh()
+    }
+    Connections {
+        target: Dock
+        function onViewChanged() {
+            search.text = ""
+            root.show(root.tabs[0])
+        }
+    }
+    Connections {
+        target: Actions
+        function onAllChanged() { root.refresh() }
+    }
+    Connections {
+        target: Finder
+        function onAppsChanged() { root.refresh() }
+    }
 
-    implicitWidth: 280
+    implicitWidth: 400
     implicitHeight: column.implicitHeight + root.inset * 2
 
     Column {
@@ -33,13 +81,49 @@ Item {
         SearchInput {
             id: search
             width: parent.width
+            placeholder: root.tab === "ASK" ? "ASK ANYTHING" : "WHAT DO YOU WANT TO DO?"
+            takesSides: !!root.current?.adjust
 
-            onTextChanged: root.refresh()
-            onDownPressed: list.moveDown()
-            onUpPressed: list.moveUp()
-            onPageDownPressed: list.movePage(1)
-            onPageUpPressed: list.movePage(-1)
+            onTextChanged: {
+                root.endAnswer()
+                if (text === "?") {
+                    text = ""
+                    root.show("ACTIONS")
+                } else {
+                    root.refresh()
+                }
+            }
+            onDownPressed: root.answering ? answer.scroll(1) : list.moveDown()
+            onUpPressed: root.answering ? answer.scroll(-1) : list.moveUp()
+            onPageDownPressed: root.answering ? answer.scroll(7) : list.movePage(1)
+            onPageUpPressed: root.answering ? answer.scroll(-7) : list.movePage(-1)
+            onTabPressed: step => root.showNext(step)
+            onSidePressed: step => root.current?.adjust ? root.current.adjust(step) : root.showNext(step)
             onAccepted: list.activateSelected()
+        }
+
+        Row {
+            x: 10
+            spacing: 16
+
+            Repeater {
+                model: root.tabs
+
+                ThemedText {
+                    required property string modelData
+
+                    height: 24
+                    verticalAlignment: Text.AlignVCenter
+                    text: modelData
+                    color: modelData === root.tab ? Theme.fg : Theme.dim
+                    font.underline: modelData === root.tab
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root.show(modelData)
+                    }
+                }
+            }
         }
 
         Rectangle {
@@ -49,23 +133,42 @@ Item {
         }
 
         ThemedText {
-            visible: root.entries.length === 0
+            visible: root.entries.length === 0 && root.tab !== "ASK"
             leftPadding: 10
             height: 28
             verticalAlignment: Text.AlignVCenter
             color: Theme.dim
-            text: "NO MATCHES"
+            text: root.tab === "WINDOWS" ? "NO WINDOWS OPEN" : "NOTHING FOUND"
+        }
+
+        Answer {
+            id: answer
+            visible: root.answering
+            width: parent.width
+            height: implicitHeight
         }
 
         SelectableList {
             id: list
+            visible: !root.answering
             width: parent.width
             model: root.entries
             maxVisible: 8
-            labelFor: e => e.name
-            activate: e => {
-                Apps.launch(e, search.text)
-                Dock.closePinned()
+            labelFor: item => item.name
+            statusFor: item => root.status(item)
+            statusWidth: 160
+            onSelectedChanged: root.armed = ""
+            activate: item => {
+                // A group of keys is only there to look at.
+                if (item.group) return
+                if (item.question) {
+                    root.answering = true
+                    answer.ask(item.question)
+                } else if (item.confirm && root.armed !== item.id) {
+                    root.armed = item.id
+                } else {
+                    Finder.run(item, search.text)
+                }
             }
         }
     }

@@ -3,12 +3,10 @@ import "../services"
 
 // Repeats `model`, highlighting the current selection and calling
 // `activate(item)` on click or activateSelected(). Shared row look +
-// keyboard-nav behavior for any pinned-mode list (Launcher's filtered
-// desktop entries, SessionMenu's fixed actions, ControlCenter's toggles,
-// ...) — callers only supply the model, how to label an item, an optional
-// right-aligned status string, and what activating one does. Owning
-// `selected` and its up/down clamp here means a caller can never key the
-// clamp bound off the wrong length or forget to reset it when the model
+// keyboard-nav behavior for the lists in the island. Callers only supply the
+// model, how to label an item, an optional right-aligned status string, and
+// what activating one does. Owning `selected` and its up/down clamp here means
+// a caller can never key the clamp bound off the wrong length or forget to reset it when the model
 // changes. With maxVisible, a longer list scrolls.
 Item {
     id: root
@@ -16,6 +14,7 @@ Item {
     required property var labelFor
     required property var activate
     property var statusFor: null
+    property int statusWidth: 70
     property int selected: 0
     property int maxVisible: 0 // 0 shows all
     readonly property int rowHeight: 28
@@ -77,7 +76,8 @@ Item {
             ThemedText {
                 id: statusLabel
                 visible: !!root.statusFor
-                width: 70
+                // Nothing to say leaves the room to a long label.
+                width: text === "" ? 0 : root.statusWidth
                 horizontalAlignment: Text.AlignRight
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right

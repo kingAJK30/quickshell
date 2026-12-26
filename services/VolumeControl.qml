@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Services.Pipewire
 
 // The one Pipewire adapter for system volume and mic mute, so every caller
-// (the bar's Volume widget, ControlCenter) shares the same sink/source
+// (the bar's Volume widget, Actions) shares the same sink/source
 // tracking and the same Osd feedback path — see Osd.showVolume.
 Singleton {
     id: root

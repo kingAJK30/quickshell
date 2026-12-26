@@ -13,4 +13,6 @@ RestartableProcess 1.0 RestartableProcess.qml
 PolledShellValue 1.0 PolledShellValue.qml
 NotificationWatcher 1.0 NotificationWatcher.qml
 singleton Snapshot 1.0 Snapshot.qml
-singleton Apps 1.0 Apps.qml
+singleton Actions 1.0 Actions.qml
+singleton Finder 1.0 Finder.qml
+singleton Shortcuts 1.0 Shortcuts.qml

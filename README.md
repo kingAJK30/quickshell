@@ -69,7 +69,7 @@ Set these under `programs.quickshell` in home-manager:
 | --- | --- | --- |
 | `fonts` | JetBrainsMono, `Sans` | `mono`, `sans`, `size`, `terminalSize` and `appSize`. |
 | `theme` | `{ }` | Fixed colors and wallpaper for the bar only, if you don't use `themes`. Shape is defined by `services/Theme.qml`. |
-| `themes` | `{ }` | Wallpapers, each paired with a [base24 scheme](https://tinted-theming.github.io/tinted-gallery/): `{ name = { image = ./x.jpg; scheme = "tomorrow-night"; }; }`. Installs `theme-switch` and runs awww for the wallpaper, so nothing else (swaybg, sway's `output bg`) should set one. Also themes sway, foot, Neovim, rofi, zathura, fzf, GTK and Qt. Don't combine with Stylix. |
+| `themes` | `{ }` | Wallpapers, each paired with a [base24 scheme](https://tinted-theming.github.io/tinted-gallery/): `{ name = { image = ./x.jpg; scheme = "tomorrow-night"; }; }`. Installs `theme-switch` and runs awww for the wallpaper, so nothing else (swaybg, sway's `output bg`) should set one. Also themes sway, foot, Neovim, zathura, fzf, GTK and Qt. Don't combine with Stylix. |
 | `defaultTheme` | first theme | Theme used until you pick one. Your choice is remembered across logins and rebuilds. |
 | `ollamaChatModel` | `"qwen3:8b"` | Model used by the Ollama chat mode, written to `ask.json`. |
 
@@ -82,10 +82,10 @@ login managers such as ly. Set it to `null` to keep the kernel's colors.
 Open and close the island modes over IPC, usually from sway keybinds:
 
 ```sh
-quickshell ipc call launcher open   # or: close
-quickshell ipc call ask open
-quickshell ipc call session open
-quickshell ipc call control open
+quickshell ipc call launcher open   # the action menu; or: close
+quickshell ipc call ask open        # the same menu, ready for a question
+quickshell ipc call session open    # the same menu, on the power options
+quickshell ipc call control open    # the same menu, on volume, Bluetooth, ...
 quickshell ipc call wallpaper open  # Left/Right switches live, Enter or Escape closes
 quickshell ipc call dnd toggle
 quickshell ipc call lock lock       # or: unlock
@@ -125,7 +125,7 @@ warn, and a broken bar can vanish without an error screen.
 shell.qml      entry point; one Bar per screen
 components/    stateless UI leaves (BarText, Island, SearchInput, ...)
 services/      singletons: Theme, Stats, Dock, Lock, Bluetooth, OllamaConfig, ...
-modules/       feature widgets: Bar, Left/Center/Right, Launcher, AskOllama, ...
+modules/       feature widgets: Bar, Left/Center/Right, Launcher, WallpaperPicker, ...
 nix/           nixos.nix and home-manager.nix
 ```
 

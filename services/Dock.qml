@@ -7,27 +7,31 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property string mode: "idle" // idle | toast | launcher | ask | session | control | wallpaper
+    property string mode: "idle" // idle | toast | launcher | wallpaper
 
     // The one registry of which modes exist, whether they pin to the
     // focused screen and suppress toast draining while open (see
-    // isActiveFor below), and — via pinnedModes — which IPC targets get
-    // wired up below. toast is deliberately absent: it's ambient, shows on
+    // isActiveFor below), and — via targets — which IPC targets get wired up
+    // below. toast is deliberately absent: it's ambient, shows on
     // every screen, and is pushed internally rather than opened over IPC.
     readonly property var modes: ({
         launcher: { pinned: true },
-        ask: { pinned: true },
-        session: { pinned: true },
-        control: { pinned: true },
         wallpaper: { pinned: true }
     })
     readonly property var pinnedModes: Object.keys(root.modes).filter(m => root.modes[m].pinned)
     readonly property bool pinned: pinnedModes.includes(mode)
 
+    // Ways into the action menu that start on a tab of their own.
+    readonly property var views: ({ ask: "ASK", session: "POWER", control: "TOGGLES" })
+    readonly property var targets: root.pinnedModes.concat(Object.keys(root.views))
+    // The tab the menu was opened on, "" for its usual one.
+    property string view: ""
+
     // Name of the sway output that was focused at the moment a pinned mode
     // was requested, so only that monitor's Center expands to show it.
     property string activeScreenName: ""
     property string pendingMode: ""
+    property string pendingView: ""
 
     // Whether a pinned mode should render on the given screen — the one
     // place that combines pinned + activeScreenName, so callers (Center)
@@ -47,7 +51,8 @@ Singleton {
     property var currentToast: null
 
     function openMode(m) {
-        root.pendingMode = m
+        root.pendingMode = root.views[m] ? "launcher" : m
+        root.pendingView = root.views[m] ?? ""
         root.closeWanted = false
         focusQuery.restart()
     }
@@ -64,7 +69,10 @@ Singleton {
                 } catch (e) {
                     root.activeScreenName = ""
                 }
-                const open = () => root.mode = root.pendingMode
+                const open = () => {
+                    root.view = root.pendingView
+                    root.mode = root.pendingMode
+                }
                 if (root.pendingMode === "wallpaper" && root.mode === "idle") Themes.prepare(open)
                 else open()
             }
@@ -140,12 +148,12 @@ Singleton {
         onNotified: toast => root.pushNotification(toast)
     }
 
-    // One IpcHandler per pinned mode, generated from the modes registry
-    // above instead of hand-written per mode — a mode's IPC target is
-    // always its own name, so adding a mode here means one new entry in
-    // `modes`, not a new IpcHandler block to copy and rename.
+    // One IpcHandler per pinned mode or view, generated from the registries
+    // above instead of hand-written — the IPC target is always its own name,
+    // so adding one means a new entry in `modes` or `views`, not a new
+    // IpcHandler block to copy and rename.
     Instantiator {
-        model: root.pinnedModes
+        model: root.targets
         IpcHandler {
             target: modelData
             function open(): void { root.openMode(modelData) }

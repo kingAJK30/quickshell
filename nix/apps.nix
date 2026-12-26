@@ -73,13 +73,6 @@ in
         ];
       })
 
-      (lib.mkIf config.programs.rofi.enable {
-        programs.rofi = {
-          theme = themeFile "rofi.rasi";
-          font = lib.mkDefault "${fonts.mono} ${toString fonts.size}";
-        };
-      })
-
       (lib.mkIf config.programs.zathura.enable {
         programs.zathura.extraConfig = "include ${themeFile "zathurarc"}";
       })

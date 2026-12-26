@@ -18,9 +18,9 @@ in
 
   options.programs.quickshell = {
     fonts = {
-      mono = font "JetBrainsMono Nerd Font Mono" "Font for the bar, terminal and rofi.";
+      mono = font "JetBrainsMono Nerd Font Mono" "Font for the bar and terminal.";
       sans = font "Sans" "Font for GTK and Qt apps. \"Sans\" follows fontconfig's default.";
-      size = font 10 "Point size in the bar and rofi.";
+      size = font 10 "Point size in the bar.";
       terminalSize = font 12 "Point size in foot.";
       appSize = font 12 "Point size in GTK and Qt apps.";
     };
@@ -79,6 +79,7 @@ in
       pkgs.curl
       pkgs.cava
       pkgs.grim
+      pkgs.wl-clipboard
     ]
     ++ lib.optional themed theme-switch;
 

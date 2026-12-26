@@ -11,10 +11,8 @@ Equalizer 1.0 Equalizer.qml
 NotificationToast 1.0 NotificationToast.qml
 OsdToast 1.0 OsdToast.qml
 Launcher 1.0 Launcher.qml
-AskOllama 1.0 AskOllama.qml
-SessionMenu 1.0 SessionMenu.qml
+Answer 1.0 Answer.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
-ControlCenter 1.0 ControlCenter.qml
 LockSurface 1.0 LockSurface.qml
 ThemeReveal 1.0 ThemeReveal.qml
 ThemeThumbnail 1.0 ThemeThumbnail.qml

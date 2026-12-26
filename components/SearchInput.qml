@@ -1,23 +1,35 @@
 import QtQuick
 import "../services"
 
-// Shared text-entry row for dock panels (Launcher, AskOllama): same
-// styling and focus-stealing behavior, exposed as accepted/upPressed/
+// Text-entry row for dock panels (Launcher): styling and focus-stealing behavior, exposed as accepted/upPressed/
 // downPressed signals so each caller wires only the keys it needs.
 Item {
     id: root
 
     property alias text: input.text
+    property string placeholder: ""
 
     signal accepted()
     signal upPressed()
     signal downPressed()
     signal pageUpPressed()
     signal pageDownPressed()
+    signal tabPressed(int step)
+    // Left and Right where the cursor can't go any further, or always while
+    // takesSides is set.
+    signal sidePressed(int step)
+    property bool takesSides: false
 
     function focusInput() { input.forceActiveFocus() }
 
     implicitHeight: Math.max(32, input.implicitHeight)
+
+    ThemedText {
+        visible: input.text === ""
+        anchors.fill: input
+        text: root.placeholder
+        color: Theme.dim
+    }
 
     TextInput {
         id: input
@@ -46,9 +58,16 @@ Item {
         Keys.onReturnPressed: root.accepted()
         Keys.onUpPressed: root.upPressed()
         Keys.onDownPressed: root.downPressed()
+        Keys.onTabPressed: root.tabPressed(1)
+        Keys.onBacktabPressed: root.tabPressed(-1)
+        function leaves(event, edge) {
+            return root.takesSides || event.modifiers === Qt.NoModifier && !selectedText && cursorPosition === edge
+        }
         Keys.onPressed: event => {
             if (event.key === Qt.Key_PageUp) root.pageUpPressed()
             else if (event.key === Qt.Key_PageDown) root.pageDownPressed()
+            else if (event.key === Qt.Key_Left && leaves(event, 0)) root.sidePressed(-1)
+            else if (event.key === Qt.Key_Right && leaves(event, length)) root.sidePressed(1)
             else return
             event.accepted = true
         }

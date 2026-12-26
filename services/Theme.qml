@@ -65,7 +65,7 @@ Singleton {
     readonly property int snapEasing: Easing.OutExpo
 
     // ASCII density ramp shared by every text-based visual accent (cava
-    // equalizer, AskOllama's thinking indicator) so they read as one
+    // equalizer, Answer's thinking indicator) so they read as one
     // consistent typographic language and can be retuned in one place.
     readonly property string asciiRamp: " .:-=+*#%@"
     function rampChar(fraction) {

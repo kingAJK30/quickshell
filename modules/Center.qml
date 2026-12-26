@@ -15,7 +15,7 @@ Rectangle {
 
     readonly property int rowHeight: Theme.rowHeight
 
-    // Pinned modes (launcher/ask) only expand on the monitor that was
+    // Pinned modes (launcher/wallpaper) only expand on the monitor that was
     // focused when the IPC call came in; toasts are ambient and show on
     // every screen.
     readonly property bool isActiveForScreen: Dock.isActiveFor(hostWindow.screen.name)
@@ -45,7 +45,7 @@ Rectangle {
 
     // No overshoot here: unlike a one-shot open/close, this resizes
     // continuously while active (every keystroke in the launcher, every
-    // streamed token in AskOllama), and overshoot compounding across rapid
+    // streamed token of an answer), and overshoot compounding across rapid
     // small resizes is what reads as shaking rather than settling.
     Behavior on animWidth { NumberAnimation { duration: Theme.motionMacro; easing.type: Theme.snapEasing } }
     Behavior on animHeight {
@@ -80,7 +80,7 @@ Rectangle {
         // animHeight), may expose borderColor (read above for
         // border.color), and may expose focusInput() (called below on
         // load). Every mode component — NotificationToast, OsdToast,
-        // Launcher, AskOllama, SessionMenu — satisfies this by convention;
+        // Launcher, WallpaperPicker — satisfies this by convention;
         // nothing enforces it, so a new mode that forgets a member just
         // renders at size 0 with no error (see this folder's CLAUDE.md,
         // "Verifying").
@@ -155,7 +155,7 @@ Rectangle {
     Keys.onEscapePressed: Dock.closePinned()
 
     // One lookup table instead of a ternary chain, so a new mode is one
-    // entry here (plus one in Dock.pinnedModes if it's pinned, not
+    // entry here (plus one in Dock.modes if it's pinned, not
     // ambient) rather than a new branch to remember to add. toast's entry
     // dispatches on Dock.currentToast.kind directly — notifications
     // (NotificationToast, see services/NotificationWatcher.qml) and
@@ -165,9 +165,6 @@ Rectangle {
     readonly property var modeComponents: ({
         toast: Dock.currentToast && Dock.currentToast.kind === Dock.toastKinds.osd ? osdToastComponent : notificationToastComponent,
         launcher: launcherComponent,
-        ask: askComponent,
-        session: sessionComponent,
-        control: controlComponent,
         wallpaper: wallpaperComponent
     })
 
@@ -184,21 +181,6 @@ Rectangle {
     Component {
         id: launcherComponent
         Launcher {}
-    }
-
-    Component {
-        id: askComponent
-        AskOllama {}
-    }
-
-    Component {
-        id: sessionComponent
-        SessionMenu {}
-    }
-
-    Component {
-        id: controlComponent
-        ControlCenter {}
     }
 
     Component {
