@@ -67,7 +67,8 @@ fonts or the ollama model change.
   `Behavior` to a color that only ever follows `Theme`. Set `Theme.preview` to
   a theme object to try it in the bar; `null` reverts.
 - `Themes.qml` lists the installed themes and applies one, both through
-  `theme-switch`. `modules/WallpaperPicker.qml` is its island mode.
+  `theme-switch`. `modules/WallpaperPicker.qml` is its island mode: browsing
+  runs real switches of the whole desktop, and Escape switches back.
 - `nix/theme/`: the `theme-switch` command, which themes the whole desktop.
   It renders every file in
   `templates/` with matugen to `~/.local/state/theme/`, changes the wallpaper

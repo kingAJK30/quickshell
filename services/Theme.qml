@@ -10,8 +10,8 @@ Singleton {
     // variant, wallpaper, colors: { base00..base17 } }.
     //
     // Set preview to one of those to try its colors in the bar without
-    // switching; null reverts. It clears itself once a switch lands, so
-    // applying a previewed theme never flashes the old one in between.
+    // switching; null reverts. It clears itself once a switch to it lands, so
+    // applying a theme never flashes the old one in between.
     property var preview: null
     property var current: null
 
@@ -102,7 +102,9 @@ Singleton {
         onLoaded: {
             try {
                 root.current = JSON.parse(text())
-                root.preview = null
+                // While browsing, an earlier switch can land after the preview
+                // has already moved on.
+                if (root.preview?.name === root.current.name) root.preview = null
             } catch (e) {
                 console.warn("Theme: ignoring unreadable theme.json:", e)
             }

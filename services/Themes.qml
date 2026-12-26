@@ -15,8 +15,11 @@ Singleton {
 
     property string pending: ""
 
-    function apply(name) {
-        root.pending = name
+    // The bar shows the theme at once; everything else follows as the switch
+    // runs. Called faster than that, it skips to the latest theme.
+    function apply(theme) {
+        Theme.preview = theme
+        root.pending = theme.name
         if (!switcher.running) root.applyPending()
     }
 

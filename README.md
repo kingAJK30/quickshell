@@ -86,7 +86,7 @@ quickshell ipc call launcher open   # or: close
 quickshell ipc call ask open
 quickshell ipc call session open
 quickshell ipc call control open
-quickshell ipc call wallpaper open  # Left/Right preview, Enter applies
+quickshell ipc call wallpaper open  # Left/Right switches live, Enter keeps, Escape reverts
 quickshell ipc call dnd toggle
 quickshell ipc call lock lock       # or: unlock
 ```
