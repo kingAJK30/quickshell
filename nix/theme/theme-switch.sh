@@ -1,11 +1,17 @@
-# Wrapped by default.nix, which sets THEMES, TEMPLATES and PATH.
+# Wrapped by default.nix, which sets THEMES, DEFAULT_THEME, TEMPLATES and PATH.
 #
 # Renders every file in TEMPLATES to the same name in the state directory, so
 # supporting another app means adding a template (plus a live reload below, if
 # the app has one).
 
 usage() {
-  echo "usage: theme-switch NAME | --list | --json" >&2
+  cat >&2 <<EOF
+usage: theme-switch NAME       switch to a theme
+       theme-switch --list     print theme names
+       theme-switch --json     print every theme in full
+       theme-switch --render   rewrite the current theme's files, nothing else
+       theme-switch --restore  show the current theme's wallpaper, no transition
+EOF
   exit 2
 }
 
@@ -28,14 +34,41 @@ if [ "$1" = --json ]; then
   exit
 fi
 
-theme="$THEMES/$1.json"
-if [[ "$1" == */* || ! -f "$theme" ]]; then
-  echo "theme-switch: unknown theme '$1' (see --list)" >&2
-  exit 1
-fi
-
 state="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
 mkdir -p "$state"
+
+field() { sed -n "s/^  \"$1\": \"\(.*\)\",\$/\1/p" "$2"; }
+
+mode=switch
+name="$1"
+case "$1" in
+  --render | --restore)
+    mode="${1#--}"
+    # The last theme chosen, unless it was never set or has been uninstalled.
+    name="$(field name "$state/theme.json" 2>/dev/null || true)"
+    [[ -n "$name" && -f "$THEMES/$name.json" ]] || name="$DEFAULT_THEME"
+    ;;
+  -*) usage ;;
+esac
+
+theme="$THEMES/$name.json"
+if [[ "$name" == */* || ! -f "$theme" ]]; then
+  echo "theme-switch: unknown theme '$name' (see --list)" >&2
+  exit 1
+fi
+wallpaper="$(field wallpaper "$theme")"
+
+# Runs right after awww-daemon starts, so give it a moment to come up.
+if [ "$mode" = restore ]; then
+  for _ in {1..50}; do
+    if awww query >/dev/null 2>&1; then
+      exec awww img "$wallpaper" --transition-type none
+    fi
+    sleep 0.1
+  done
+  echo "theme-switch: awww-daemon is not running" >&2
+  exit 1
+fi
 
 # Overlapping switches would interleave their files; the last one waits.
 exec 9>"$state/.lock"
@@ -58,8 +91,9 @@ install -m 644 "$theme" "$staging/theme.json"
 
 # The wallpaper goes first: this returns once the image is decoded and the
 # transition starts, so the colors below change along with it.
-wallpaper="$(sed -n 's/^  "wallpaper": "\(.*\)",$/\1/p' "$theme")"
-if awww query >/dev/null 2>&1; then
+if [ "$mode" = render ]; then
+  :
+elif awww query >/dev/null 2>&1; then
   # Grows out of the island (awww's y axis starts at the bottom). The curve
   # starts fast because the colors below switch at once.
   awww img "$wallpaper" \
@@ -78,6 +112,8 @@ for template in "$TEMPLATES"/*; do
   mv "$staging/$file" "$state/$file"
 done
 mv "$staging/theme.json" "$state/theme.json"
+
+[ "$mode" = switch ] || exit 0
 
 if [ -n "${SWAYSOCK:-}" ]; then
   while read -r line; do

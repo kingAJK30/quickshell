@@ -5,11 +5,15 @@
   runCommand,
   writeShellApplication,
   python3,
+  coreutils,
+  gnused,
+  util-linux,
   matugen,
   awww,
   procps,
   schemes,
   themes,
+  defaultTheme,
 }:
 let
   python = python3.withPackages (p: [ p.pyyaml ]);
@@ -44,12 +48,16 @@ in
 writeShellApplication {
   name = "theme-switch";
   runtimeInputs = [
+    coreutils
+    gnused
+    util-linux
     matugen
     awww
     procps
   ];
   runtimeEnv = {
     THEMES = "${themeDir}";
+    DEFAULT_THEME = defaultTheme;
     TEMPLATES = "${./templates}";
   };
   text = builtins.readFile ./theme-switch.sh;

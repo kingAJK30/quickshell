@@ -66,7 +66,8 @@ Set these under `programs.quickshell` in home-manager:
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `theme` | `{ }` | Colors, fonts and wallpaper, written to `theme.json`. Shape is defined by `services/Theme.qml`. Normally filled in from Stylix. |
-| `themes` | `{ }` | Wallpapers, each paired with a [base24 scheme](https://tinted-theming.github.io/tinted-gallery/): `{ name = { image = ./x.jpg; scheme = "tomorrow-night"; }; }`. Installs `theme-switch`. |
+| `themes` | `{ }` | Wallpapers, each paired with a [base24 scheme](https://tinted-theming.github.io/tinted-gallery/): `{ name = { image = ./x.jpg; scheme = "tomorrow-night"; }; }`. Installs `theme-switch` and runs awww for the wallpaper, so nothing else (swaybg, sway's `output bg`) should set one. |
+| `defaultTheme` | first theme | Theme used until you pick one. Your choice is remembered across logins and rebuilds. |
 | `ollamaChatModel` | `"qwen3:8b"` | Model used by the Ollama chat mode, written to `ask.json`. |
 
 ## Usage

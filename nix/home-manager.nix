@@ -1,5 +1,13 @@
 { self, schemes }:
 { config, lib, pkgs, ... }:
+let
+  cfg = config.programs.quickshell;
+  themed = cfg.themes != { };
+  theme-switch = pkgs.callPackage ./theme {
+    inherit schemes;
+    inherit (cfg) themes defaultTheme;
+  };
+in
 {
   options.programs.quickshell = {
     ollamaChatModel = lib.mkOption {
@@ -21,7 +29,8 @@
       default = { };
       description = ''
         Wallpapers and the color scheme each one brings along, switched at
-        runtime with `theme-switch <name>`. Setting any installs that command.
+        runtime with the island's wallpaper mode or `theme-switch <name>`.
+        Setting any also runs awww-daemon, which then owns the wallpaper.
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -39,6 +48,13 @@
         }
       );
     };
+
+    defaultTheme = lib.mkOption {
+      type = lib.types.str;
+      default = lib.head (lib.attrNames cfg.themes);
+      defaultText = lib.literalMD "the alphabetically first theme";
+      description = "Theme used until one has been chosen.";
+    };
   };
 
   config = {
@@ -47,12 +63,26 @@
       pkgs.curl
       pkgs.cava
     ]
-    ++ lib.optional (config.programs.quickshell.themes != { }) (
-      pkgs.callPackage ./theme {
-        inherit schemes;
-        inherit (config.programs.quickshell) themes;
-      }
+    ++ lib.optional themed theme-switch;
+
+    assertions = lib.optional themed {
+      assertion = cfg.themes ? ${cfg.defaultTheme};
+      message = "programs.quickshell.defaultTheme: no theme named '${cfg.defaultTheme}'";
+    };
+
+    # Writes the theme files before any app that includes them starts, and
+    # refreshes them when a rebuild changes a template or scheme.
+    home.activation.renderTheme = lib.mkIf themed (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run ${lib.getExe theme-switch} --render
+      ''
     );
+
+    services.awww.enable = lib.mkIf themed true;
+    # "-": a missing wallpaper is no reason to stop the daemon.
+    systemd.user.services.awww = lib.mkIf themed {
+      Service.ExecStartPost = "-${lib.getExe theme-switch} --restore";
+    };
 
     wayland.windowManager.sway.config.startup = lib.mkIf config.wayland.windowManager.sway.enable [
       { command = "${pkgs.quickshell}/bin/quickshell"; }

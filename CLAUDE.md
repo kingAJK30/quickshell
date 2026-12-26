@@ -73,7 +73,9 @@ colors or the ollama model change.
   `templates/` with matugen to `~/.local/state/theme/`, changes the wallpaper
   with awww (swww's new name) and recolors running apps. Colors come unmodified
   from the pinned `schemes` flake input; matugen only fills in templates and
-  never picks colors. New app = new template file. Test it in a nested sway in
+  never picks colors. New app = new template file.
+  `nix/home-manager.nix` runs `--render` on activation (files only) and
+  `--restore` when awww-daemon starts (wallpaper only). Test it in a nested sway in
   its own pid namespace: it recolors every foot terminal the user has open.
 - `nix/`: this flake's two module outputs. Nothing QML-related belongs here;
   nothing Stylix/host-specific belongs here either — those stay options that
