@@ -53,7 +53,7 @@ in
           options = {
             image = lib.mkOption {
               type = lib.types.path;
-              description = "Wallpaper image.";
+              description = "Wallpaper, a still image. Stored decoded as well, about 25 MB each at 4K.";
             };
             scheme = lib.mkOption {
               type = lib.types.str;

@@ -3,6 +3,7 @@
 {
   lib,
   runCommand,
+  imagemagick,
   writeShellApplication,
   python3,
   coreutils,
@@ -42,6 +43,10 @@ let
               "${theme.image}"
             ]
           } > $out/${lib.escapeShellArg name}.json
+          # Uncompressed, because decoding a 4K JPEG on every switch takes longer than
+          # everything else in it combined. Shrunk only if it more than covers 4K.
+          ${imagemagick}/bin/magick ${lib.escapeShellArg "${theme.image}[0]"} -resize '3840x2160^>' \
+            -depth 8 $out/${lib.escapeShellArg name}.ppm
         ''
       ) themes
     )

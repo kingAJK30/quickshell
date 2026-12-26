@@ -18,9 +18,9 @@ PanelWindow {
         right: true
     }
     margins {
-        top: 2
-        left: 2
-        right: 2
+        top: Theme.barMargin
+        left: Theme.barMargin
+        right: Theme.barMargin
     }
 
     // The window's visible height grows to fit the dock's expanded content,
@@ -39,27 +39,38 @@ PanelWindow {
         Region { item: right }
     }
 
-    Left {
-        id: left
-        height: win.rowHeight
-        anchors.top: parent.top
-        anchors.left: parent.left
-        minWidth: win.sideWidth
+    Item {
+        id: content
+        anchors.fill: parent
+
+        Left {
+            id: left
+            height: win.rowHeight
+            anchors.top: parent.top
+            anchors.left: parent.left
+            minWidth: win.sideWidth
+        }
+
+        Center {
+            id: center
+            hostWindow: win
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+        }
+
+        Right {
+            id: right
+            hostWindow: win
+            height: win.rowHeight
+            anchors.top: parent.top
+            anchors.right: parent.right
+            minWidth: win.sideWidth
+        }
     }
 
-    Center {
-        id: center
-        hostWindow: win
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-    }
-
-    Right {
-        id: right
-        hostWindow: win
-        height: win.rowHeight
-        anchors.top: parent.top
-        anchors.right: parent.right
-        minWidth: win.sideWidth
+    ThemeReveal {
+        screen: win.modelData
+        island: center
+        bar: content
     }
 }

@@ -7,13 +7,12 @@ Singleton {
     id: root
 
     // A theme as theme-switch writes it (see nix/theme): { name, scheme,
-    // variant, wallpaper, colors: { base00..base17 } }.
-    //
-    // Set preview to one of those to try its colors in the bar without
-    // switching; null reverts. It clears itself once a switch to it lands, so
-    // applying a theme never flashes the old one in between.
-    property var preview: null
+    // variant, wallpaper, colors: { base00..base17 } }. Colors change at once,
+    // without a fade: theme-switch recolors every app at the same moment, and
+    // most of them can only jump.
     property var current: null
+    // Set by Themes while the desktop is still showing another theme.
+    property var preview: null
 
     // Which base24 slot plays which role. Until theme-switch has run once
     // there is no current theme, and the Nix-provided colors in
@@ -36,38 +35,20 @@ Singleton {
         }
     }
 
-    // Not readonly only because Behavior can't animate a readonly property;
-    // nothing outside this file should assign them.
-    property color bg: roles.bg
-    property color surface: roles.surface
-    property color dim: roles.dim
-    property color fg: roles.fg
-    property color border: roles.border
-    property color accent: roles.accent
-    property color red: roles.red
-    property color yellow: roles.yellow
-    property color green: roles.green
-
-    // The whole bar fades as one because the fade lives here, not in each
-    // component. Off until startup is done, so the bar doesn't fade in from
-    // the placeholder colors.
-    property bool fade: false
-    Component.onCompleted: fade = true
-
-    component Fade: ColorAnimation { duration: root.motionTheme; easing.type: Easing.OutCubic }
-    Behavior on bg { enabled: root.fade; Fade {} }
-    Behavior on surface { enabled: root.fade; Fade {} }
-    Behavior on dim { enabled: root.fade; Fade {} }
-    Behavior on fg { enabled: root.fade; Fade {} }
-    Behavior on border { enabled: root.fade; Fade {} }
-    Behavior on accent { enabled: root.fade; Fade {} }
-    Behavior on red { enabled: root.fade; Fade {} }
-    Behavior on yellow { enabled: root.fade; Fade {} }
-    Behavior on green { enabled: root.fade; Fade {} }
+    readonly property color bg: roles.bg
+    readonly property color surface: roles.surface
+    readonly property color dim: roles.dim
+    readonly property color fg: roles.fg
+    readonly property color border: roles.border
+    readonly property color accent: roles.accent
+    readonly property color red: roles.red
+    readonly property color yellow: roles.yellow
+    readonly property color green: roles.green
 
     readonly property string font: adapter.fonts.mono
     readonly property int fontSize: adapter.fonts.size
     readonly property int rowHeight: 32
+    readonly property int barMargin: 2
     readonly property string wallpaper: root.current?.wallpaper ?? adapter.wallpaper
 
     // Shared motion profile: one mechanical "robot" language for every
@@ -77,9 +58,8 @@ Singleton {
     // overshoot compounding across rapid changes reads as shaking.
     readonly property int motionMicro: 140
     readonly property int motionMacro: 220
-    // Theme changes are the exception: slow enough to read as a fade next to
-    // the wallpaper transition.
-    readonly property int motionTheme: 400
+    // Theme switches are the exception: they sweep across the whole screen.
+    readonly property int motionReveal: 1000
     readonly property int snapEasing: Easing.OutExpo
 
     // ASCII density ramp shared by every text-based visual accent (cava
@@ -102,9 +82,6 @@ Singleton {
         onLoaded: {
             try {
                 root.current = JSON.parse(text())
-                // While browsing, an earlier switch can land after the preview
-                // has already moved on.
-                if (root.preview?.name === root.current.name) root.preview = null
             } catch (e) {
                 console.warn("Theme: ignoring unreadable theme.json:", e)
             }

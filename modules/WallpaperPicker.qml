@@ -3,8 +3,8 @@ import "../components"
 import "../services"
 
 // Loaded into Center's island as the "wallpaper" mode: a filmstrip of the
-// installed themes. Moving along it switches the whole desktop; Enter keeps
-// the theme, and closing any other way switches back.
+// installed themes. Moving along it switches the whole desktop, and closing it
+// any way keeps the theme.
 Item {
     id: root
 
@@ -16,41 +16,26 @@ Item {
 
     readonly property bool empty: Themes.list.length === 0
     readonly property var selected: Themes.list[strip.currentIndex] ?? null
-    // What to go back to, and what was last switched to. A preview is a switch
-    // still on its way, such as the way back from a picker closed just now.
-    property var original: null
-    property var shown: null
-    property bool kept: false
 
     function focusInput() { root.forceActiveFocus() }
 
     function show(index) {
         strip.currentIndex = Math.max(0, Math.min(index, Themes.list.length - 1))
-        if (!root.selected || root.selected.name === root.shown?.name) return
-        root.shown = root.selected
-        Themes.apply(root.shown)
+        if (root.selected && root.selected.name !== (Themes.target ?? Theme.current)?.name) Themes.apply(root.selected)
     }
 
-    function keep(index) {
+    function choose(index) {
         root.show(index)
-        root.kept = true
         Dock.closePinned()
     }
-
-    Component.onCompleted: {
-        root.original = Theme.preview ?? Theme.current
-        root.shown = root.original
-    }
-    Component.onDestruction: if (!root.kept && root.original && root.shown.name !== root.original.name)
-        Themes.apply(root.original)
 
     implicitWidth: (root.empty ? message.implicitWidth : strip.width) + root.inset * 2
     implicitHeight: (root.empty ? message.implicitHeight : column.implicitHeight) + root.inset * 2
 
     Keys.onLeftPressed: root.show(strip.currentIndex - 1)
     Keys.onRightPressed: root.show(strip.currentIndex + 1)
-    Keys.onReturnPressed: root.keep(strip.currentIndex)
-    Keys.onEnterPressed: root.keep(strip.currentIndex)
+    Keys.onReturnPressed: root.choose(strip.currentIndex)
+    Keys.onEnterPressed: root.choose(strip.currentIndex)
 
     ThemedText {
         id: message
@@ -82,7 +67,7 @@ Item {
             model: Themes.list
 
             Component.onCompleted: {
-                const name = (Theme.preview ?? Theme.current)?.name
+                const name = (Themes.target ?? Theme.current)?.name
                 const active = Themes.list.findIndex(t => t.name === name)
                 strip.currentIndex = Math.max(0, active)
                 strip.positionViewAtIndex(strip.currentIndex, ListView.Contain)
@@ -114,7 +99,7 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: root.keep(thumb.index)
+                    onClicked: root.choose(thumb.index)
                 }
             }
         }

@@ -16,3 +16,4 @@ SessionMenu 1.0 SessionMenu.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 ControlCenter 1.0 ControlCenter.qml
 LockSurface 1.0 LockSurface.qml
+ThemeReveal 1.0 ThemeReveal.qml

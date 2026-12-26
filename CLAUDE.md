@@ -63,12 +63,21 @@ fonts or the ollama model change.
   Never edit or commit them.
 - `Theme.qml` takes colors and wallpaper from `~/.local/state/theme/theme.json`
   once `theme-switch` has run, and from the Nix `theme.json` before that. Fonts
-  always come from the Nix one. It fades theme changes itself, so don't add a
-  `Behavior` to a color that only ever follows `Theme`. Set `Theme.preview` to
-  a theme object to try it in the bar; `null` reverts.
+  always come from the Nix one. Changes have no fade: most apps can only jump, and
+  everything has to change at the same moment.
 - `Themes.qml` lists the installed themes and applies one, both through
   `theme-switch`. `modules/WallpaperPicker.qml` is its island mode: browsing
-  runs real switches of the whole desktop, and Escape switches back.
+  runs real switches of the whole desktop, and closing it any way keeps the theme.
+- `modules/ThemeReveal.qml` makes a switch look simultaneous. Apps recolor at
+  their own pace, so a screenshot of each monitor covers them meanwhile, and the
+  new theme spreads from the island in a wave of `Theme.asciiRamp` characters.
+  `Themes.qml` decides what happens when; `reveal.frag` draws it (Qt loads the
+  compiled `.qsb`, so rebuild that after a change, command in the file). Waves
+  overlap when going back to a theme that has a screenshot; an unseen one waits
+  for the running waves. Only use whole-screen screenshots: sway captures single
+  windows without display scaling. The bar follows `Theme.preview`, which can be
+  ahead of the desktop. `theme-switch` on the command line uses awww's own
+  transition instead. Test on two monitors with different scales.
 - `nix/theme/`: the `theme-switch` command, which themes the whole desktop.
   It renders every file in
   `templates/` with matugen to `~/.local/state/theme/`, changes the wallpaper
@@ -82,7 +91,8 @@ fonts or the ollama model change.
   nothing host-specific belongs here either — that stays options that
   nix-refactor sets. `nix/apps.nix` points each app (sway, foot, nvim, rofi,
   zathura, GTK, Qt) at its rendered file, so a new template needs a block there.
-  Open apps must recolor too: GTK 3 through a theme per wallpaper (user CSS is
+  Open apps must recolor too, all at once and right on the key press, so
+  keep `theme-switch` fast: GTK 3 through a theme per wallpaper (user CSS is
   only read at startup), Qt through patched qt5ct/qt6ct, Electron and browsers
   through the portal's color-scheme (light/dark only).
 
