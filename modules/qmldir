@@ -13,5 +13,6 @@ OsdToast 1.0 OsdToast.qml
 Launcher 1.0 Launcher.qml
 AskOllama 1.0 AskOllama.qml
 SessionMenu 1.0 SessionMenu.qml
+WallpaperPicker 1.0 WallpaperPicker.qml
 ControlCenter 1.0 ControlCenter.qml
 LockSurface 1.0 LockSurface.qml

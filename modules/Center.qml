@@ -105,7 +105,8 @@ Rectangle {
         launcher: launcherComponent,
         ask: askComponent,
         session: sessionComponent,
-        control: controlComponent
+        control: controlComponent,
+        wallpaper: wallpaperComponent
     })
 
     Component {
@@ -136,5 +137,10 @@ Rectangle {
     Component {
         id: controlComponent
         ControlCenter {}
+    }
+
+    Component {
+        id: wallpaperComponent
+        WallpaperPicker {}
     }
 }

@@ -7,7 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property string mode: "idle" // idle | toast | launcher | ask | session | control
+    property string mode: "idle" // idle | toast | launcher | ask | session | control | wallpaper
 
     // The one registry of which modes exist, whether they pin to the
     // focused screen and suppress toast draining while open (see
@@ -18,7 +18,8 @@ Singleton {
         launcher: { pinned: true },
         ask: { pinned: true },
         session: { pinned: true },
-        control: { pinned: true }
+        control: { pinned: true },
+        wallpaper: { pinned: true }
     })
     readonly property var pinnedModes: Object.keys(root.modes).filter(m => root.modes[m].pinned)
     readonly property bool pinned: pinnedModes.includes(mode)

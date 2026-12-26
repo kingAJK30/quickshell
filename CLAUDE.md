@@ -66,6 +66,8 @@ colors or the ollama model change.
   always come from the Nix one. It fades theme changes itself, so don't add a
   `Behavior` to a color that only ever follows `Theme`. Set `Theme.preview` to
   a theme object to try it in the bar; `null` reverts.
+- `Themes.qml` lists the installed themes and applies one, both through
+  `theme-switch`. `modules/WallpaperPicker.qml` is its island mode.
 - `nix/theme/`: the `theme-switch` command, which is replacing Stylix (migration
   in progress). It renders every file in
   `templates/` with matugen to `~/.local/state/theme/`, changes the wallpaper
@@ -85,8 +87,8 @@ colors or the ollama model change.
 - Use `font.pointSize`, not `pixelSize`. Stylix sizes are points.
 - Files that use QtQuick types (`color`, `Item`, ...) need `import QtQuick`.
 - Delegates use `required property var modelData`.
-- Look: sharp corners, 1px `Theme.border` outlines, text only. Tray icons are
-  the only exception. Right-side modules are `BarText`, which draws its own
+- Look: sharp corners, 1px `Theme.border` outlines, text only. Tray icons and
+  the wallpaper picker's thumbnails are the only exceptions. Right-side modules are `BarText`, which draws its own
   left divider.
 
 ## Verifying

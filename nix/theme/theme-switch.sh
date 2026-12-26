@@ -5,7 +5,7 @@
 # the app has one).
 
 usage() {
-  echo "usage: theme-switch NAME | --list" >&2
+  echo "usage: theme-switch NAME | --list | --json" >&2
   exit 2
 }
 
@@ -13,6 +13,18 @@ usage() {
 
 if [ "$1" = --list ]; then
   for file in "$THEMES"/*.json; do basename "$file" .json; done
+  exit
+fi
+
+# Every theme in full, as one array, for the bar's picker.
+if [ "$1" = --json ]; then
+  separator="["
+  for file in "$THEMES"/*.json; do
+    echo "$separator"
+    cat "$file"
+    separator=","
+  done
+  echo "]"
   exit
 fi
 

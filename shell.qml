@@ -17,5 +17,6 @@ ShellRoot {
     Component.onCompleted: {
         Keyboard.capsLock
         Lock.locked
+        Themes.list // so the picker has its list on first open
     }
 }

@@ -7,7 +7,7 @@ session menu, or a control center. The same config also provides the desktop's
 notification daemon and a lock screen.
 
 The look is deliberately plain: sharp corners, 1px outlines, text only. Tray
-icons are the one exception. All colors and fonts come from your theme.
+icons and wallpaper thumbnails are the exceptions. All colors and fonts come from your theme.
 
 <!-- TODO: add a screenshot or short GIF of the bar and the island expanded.
      e.g. docs/screenshot.png, then: ![The bar with the launcher open](docs/screenshot.png) -->
@@ -78,6 +78,7 @@ quickshell ipc call launcher open   # or: close
 quickshell ipc call ask open
 quickshell ipc call session open
 quickshell ipc call control open
+quickshell ipc call wallpaper open  # Left/Right preview, Enter applies
 quickshell ipc call dnd toggle
 quickshell ipc call lock lock       # or: unlock
 ```
