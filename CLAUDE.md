@@ -85,6 +85,10 @@ fonts or the ollama model change.
   only read at startup), Qt through patched qt5ct/qt6ct, Electron and browsers
   through the portal's color-scheme (light/dark only).
 
+- Text consoles, and so ly, use a fixed neutral scheme (`consoleScheme` in
+  `nix/nixos.nix`) on purpose: it has to suit any wallpaper, and following the
+  theme would need a root service.
+
 ## Rules
 - Colors and fonts come only from the `Theme` singleton. No hex values, no font names.
 - Bar/dock sizing constants (e.g. row height) come from `Theme` too — don't

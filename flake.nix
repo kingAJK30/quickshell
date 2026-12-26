@@ -10,7 +10,7 @@
   outputs =
     { self, schemes, ... }:
     {
-      nixosModules.default = import ./nix/nixos.nix;
+      nixosModules.default = import ./nix/nixos.nix { inherit schemes; };
       homeManagerModules.default = import ./nix/home-manager.nix { inherit self schemes; };
     };
 }

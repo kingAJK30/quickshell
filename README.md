@@ -73,6 +73,10 @@ Set these under `programs.quickshell` in home-manager:
 | `defaultTheme` | first theme | Theme used until you pick one. Your choice is remembered across logins and rebuilds. |
 | `ollamaChatModel` | `"qwen3:8b"` | Model used by the Ollama chat mode, written to `ask.json`. |
 
+The NixOS module has one option, `programs.quickshell.consoleScheme` (default
+`"kanagawa-dragon"`): a fixed base24 scheme for the text consoles and text-mode
+login managers such as ly. Set it to `null` to keep the kernel's colors.
+
 ## Usage
 
 Open and close the island modes over IPC, usually from sway keybinds:
