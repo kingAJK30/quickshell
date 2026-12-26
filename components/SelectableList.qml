@@ -9,33 +9,50 @@ import "../services"
 // right-aligned status string, and what activating one does. Owning
 // `selected` and its up/down clamp here means a caller can never key the
 // clamp bound off the wrong length or forget to reset it when the model
-// changes.
-Column {
+// changes. With maxVisible, a longer list scrolls.
+Item {
     id: root
     required property var model
     required property var labelFor
     required property var activate
     property var statusFor: null
     property int selected: 0
+    property int maxVisible: 0 // 0 shows all
+    readonly property int rowHeight: 28
+    readonly property int shown: root.maxVisible > 0 ? Math.min(root.model.length, root.maxVisible) : root.model.length
 
-    onModelChanged: root.selected = 0
+    implicitHeight: root.shown * root.rowHeight
+
+    onModelChanged: {
+        root.selected = 0
+        view.positionViewAtBeginning()
+    }
+    onSelectedChanged: view.positionViewAtIndex(root.selected, ListView.Contain)
 
     function moveUp() { root.selected = Math.max(root.selected - 1, 0) }
     function moveDown() { root.selected = Math.min(root.selected + 1, root.model.length - 1) }
+    function movePage(pages) {
+        root.selected = Math.max(0, Math.min(root.selected + pages * root.shown, root.model.length - 1))
+    }
     function activateSelected() {
         const item = root.model[root.selected]
         if (item !== undefined) root.activate(item)
     }
 
-    Repeater {
+    ListView {
+        id: view
+        anchors.fill: parent
+        clip: true
+        interactive: root.model.length > root.shown
+        boundsBehavior: Flickable.StopAtBounds
         model: root.model
 
-        Rectangle {
+        delegate: Rectangle {
             required property var modelData
             required property int index
 
             width: root.width
-            height: 28
+            height: root.rowHeight
             color: index === root.selected ? Theme.surface : "transparent"
 
             Behavior on color { ColorAnimation { duration: Theme.motionMicro; easing.type: Theme.snapEasing } }
@@ -75,5 +92,15 @@ Column {
                 onClicked: root.activate(modelData)
             }
         }
+    }
+
+    // Where in a longer list this is.
+    Rectangle {
+        visible: view.interactive
+        anchors.right: parent.right
+        y: view.visibleArea.yPosition * parent.height
+        width: 1
+        height: view.visibleArea.heightRatio * parent.height
+        color: Theme.border
     }
 }

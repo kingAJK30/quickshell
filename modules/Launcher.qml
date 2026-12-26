@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import "../components"
 import "../services"
 
@@ -8,12 +7,14 @@ Item {
 
     function focusInput() { search.focusInput() }
 
-    readonly property var entries: {
-        const all = DesktopEntries.applications.values.filter(e => !e.noDisplay)
-        const q = search.text.toLowerCase()
-        const filtered = q === "" ? all : all.filter(e =>
-            e.name.toLowerCase().includes(q) || e.genericName.toLowerCase().includes(q))
-        return filtered.slice(0, 8)
+    // Not a binding: starting an app changes the order, and the list should not
+    // reshuffle while it closes.
+    property var entries: []
+    function refresh() { root.entries = Apps.find(search.text) }
+    Component.onCompleted: refresh()
+    Connections {
+        target: Apps
+        function onAllChanged() { root.refresh() }
     }
 
     readonly property int inset: 6
@@ -33,8 +34,11 @@ Item {
             id: search
             width: parent.width
 
+            onTextChanged: root.refresh()
             onDownPressed: list.moveDown()
             onUpPressed: list.moveUp()
+            onPageDownPressed: list.movePage(1)
+            onPageUpPressed: list.movePage(-1)
             onAccepted: list.activateSelected()
         }
 
@@ -44,12 +48,25 @@ Item {
             color: Theme.border
         }
 
+        ThemedText {
+            visible: root.entries.length === 0
+            leftPadding: 10
+            height: 28
+            verticalAlignment: Text.AlignVCenter
+            color: Theme.dim
+            text: "NO MATCHES"
+        }
+
         SelectableList {
             id: list
             width: parent.width
             model: root.entries
+            maxVisible: 8
             labelFor: e => e.name
-            activate: e => { e.execute(); Dock.closePinned() }
+            activate: e => {
+                Apps.launch(e, search.text)
+                Dock.closePinned()
+            }
         }
     }
 }

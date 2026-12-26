@@ -12,6 +12,8 @@ Item {
     signal accepted()
     signal upPressed()
     signal downPressed()
+    signal pageUpPressed()
+    signal pageDownPressed()
 
     function focusInput() { input.forceActiveFocus() }
 
@@ -44,5 +46,11 @@ Item {
         Keys.onReturnPressed: root.accepted()
         Keys.onUpPressed: root.upPressed()
         Keys.onDownPressed: root.downPressed()
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_PageUp) root.pageUpPressed()
+            else if (event.key === Qt.Key_PageDown) root.pageDownPressed()
+            else return
+            event.accepted = true
+        }
     }
 }
