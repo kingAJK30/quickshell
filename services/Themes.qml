@@ -313,13 +313,25 @@ Singleton {
         onTriggered: root.answered()
     }
 
+    // A rebuild can change the installed themes. It also rewrites theme.json,
+    // just like a switch does, so look again whenever that is loaded.
+    Connections {
+        target: Theme
+        function onCurrentChanged() { lister.running = true }
+    }
+
     Process {
+        id: lister
+        property string last: ""
         command: ["theme-switch", "--json"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
+                // A new list would make an open picker lose its place.
+                if (text === lister.last) return
                 try {
                     root.list = JSON.parse(text)
+                    lister.last = text
                 } catch (e) {
                     console.warn("Themes: theme-switch gave no theme list")
                 }
