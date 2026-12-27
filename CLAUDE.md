@@ -86,8 +86,8 @@ fonts or the ollama model change.
   new theme spreads from the island in a wave of `Theme.asciiRamp` characters.
   `Themes.qml` decides what happens when; `reveal.frag` draws it (Qt loads the
   compiled `.qsb`, so rebuild that after a change, command in the file). Waves
-  overlap when going back to a theme that has a screenshot; an unseen one waits
-  for the running waves. Only use whole-screen screenshots: sway captures single
+  overlap when going back to a theme that has a screenshot; an unseen one needs the
+  running waves gone first, so it hurries them along. Only use whole-screen screenshots: sway captures single
   windows without display scaling. The bar follows `Theme.preview`, which can be
   ahead of the desktop. `theme-switch` on the command line uses awww's own
   transition instead. Test on two monitors with different scales.
@@ -100,7 +100,7 @@ fonts or the ollama model change.
   scroll or click ends the wave (`Themes.rush()`); sway needs its pointer nudged to
   notice the overlay. The
   wave starts once the apps on screen have recolored: `Themes.slowApps` lists those
-  that need long, and the very slow ones only hold back their own monitor. Don't
+  that need long. All monitors start together, `maxDelay` at the latest. Don't
   capture windows during a switch, browsers then take twice as long. Never use a
   recursive `ShaderEffectSource`
   here: Qt crashes when its window closes.

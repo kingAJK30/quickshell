@@ -51,8 +51,8 @@ Singleton {
     function delay(output) {
         return Math.max(130, Snapshot.slowest(output, root.slowApps))
     }
-    // The wave starts everywhere at once, but doesn't wait for the very slow
-    // ones: those only hold back their own monitor.
+    // The wave starts on every monitor at once, so it doesn't wait for the very
+    // slow ones: those are still changing when it passes.
     readonly property int maxDelay: 300
     property var next: null // { theme, picture } of the wave about to start
     property double lastWave: 0
@@ -120,9 +120,11 @@ Singleton {
             root.prepareWave(root.target, picture)
         } else if (!running) {
             root.switchTo(root.target)
+        } else {
+            // The desktop has to switch, which would show through the waves. So
+            // hurry them along; the last one calls back when it's done.
+            for (const w of root.waves) w.rush()
         }
-        // Otherwise the desktop has to switch, which would show through the
-        // waves. The last one calls back when it's done.
     }
 
     function takePicture() {
@@ -130,6 +132,8 @@ Singleton {
         let index = root.pictures.indexOf(root.real)
         if (index < 0) index = root.pictures.length < root.maxPictures ? root.pictures.length : root.capturing % root.maxPictures
         root.capturing = index + 1
+        // Without the picker, nobody has looked yet which apps are slow.
+        if (Dock.mode !== "wallpaper") Snapshot.look()
         root.ask("capture")
         root.capture(root.capturing)
     }
@@ -164,7 +168,8 @@ Singleton {
             root.advance()
             return
         }
-        root.step = ""
+        // The step stays until switchTo() replaces it: with neither a step nor a
+        // cover, ThemeReveal would throw the picture away.
         const pictures = root.pictures.slice()
         pictures[root.capturing - 1] = root.real
         root.pictures = pictures
@@ -202,11 +207,7 @@ Singleton {
     function startWave(theme, picture) {
         root.lastWave = Date.now()
         Theme.preview = theme
-        // Where the desktop itself comes through, it has to be done changing.
-        const lags = {}
-        for (const s of Quickshell.screens)
-            lags[s.name] = picture > 0 ? 0 : Math.max(0, root.switchedAt + root.delay(s.name) - root.lastWave)
-        root.waves = [...root.waves, wave.createObject(root, { theme: theme, picture: picture, lags: lags })]
+        root.waves = [...root.waves, wave.createObject(root, { theme: theme, picture: picture })]
     }
 
     function waveDone(done) {
@@ -247,17 +248,14 @@ Singleton {
             id: self
             required property var theme
             required property int picture
-            required property var lags // by output, in milliseconds
-            property real elapsed: 0
-            readonly property real length: Theme.motionReveal + Math.max(0, ...Object.values(lags))
-
-            function progress(output) {
-                return Math.max(0, Math.min(1, (elapsed - (lags[output] ?? 0)) / Theme.motionReveal))
-            }
+            property real progress: 0
+            property bool rushing: false
 
             function rush() {
+                if (self.rushing) return
+                self.rushing = true
                 self.spread.stop()
-                self.spread.from = self.elapsed
+                self.spread.from = self.progress
                 self.spread.duration = Theme.motionMicro
                 self.spread.start()
             }
@@ -266,10 +264,10 @@ Singleton {
             // Linear, so that overlapping ones keep their distance.
             property var spread: NumberAnimation {
                 target: self
-                property: "elapsed"
+                property: "progress"
                 from: 0
-                to: self.length
-                duration: self.length
+                to: 1
+                duration: Theme.motionReveal
                 running: true
                 onFinished: root.waveDone(self)
             }

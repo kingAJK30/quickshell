@@ -3,8 +3,9 @@ import "../components"
 import "../services"
 
 // Loaded into Center's island as the "wallpaper" mode: a filmstrip of the
-// installed themes. Moving along it switches the whole desktop, and closing it
-// any way keeps the theme.
+// installed themes, with the selected one in the middle and the ends joined.
+// Moving along it switches the whole desktop, and closing it any way keeps the
+// theme.
 Item {
     id: root
 
@@ -23,7 +24,9 @@ Item {
     function focusInput() { root.forceActiveFocus() }
 
     function show(index) {
-        strip.currentIndex = Math.max(0, Math.min(index, Themes.list.length - 1))
+        const count = Themes.list.length
+        if (count === 0) return
+        strip.currentIndex = (index + count) % count
         if (root.selected && root.selected.name !== (Themes.target ?? Theme.current)?.name) Themes.apply(root.selected)
     }
 
@@ -56,24 +59,36 @@ Item {
         y: root.inset
         spacing: root.gap
 
-        ListView {
+        PathView {
             id: strip
-            readonly property int shown: Math.min(count, root.maxVisible)
+            readonly property int shown: count > 1 ? root.maxVisible : 1
+            readonly property int slot: root.thumbWidth + root.gap
+            // One more on each side, to slide in from.
+            readonly property int laidOut: Math.min(count, root.maxVisible + 2)
+            property bool placed: false
 
-            width: shown * root.thumbWidth + Math.max(0, shown - 1) * root.gap
+            width: shown * slot - root.gap
             height: root.thumbHeight
-            orientation: ListView.Horizontal
-            spacing: root.gap
             clip: true
             interactive: false
-            highlightMoveDuration: Theme.motionMacro
+            highlightMoveDuration: placed ? Theme.motionMacro : 0
+            preferredHighlightBegin: 0.5
+            preferredHighlightEnd: 0.5
+            highlightRangeMode: PathView.StrictlyEnforceRange
+            pathItemCount: laidOut
+            path: Path {
+                startX: (strip.width - strip.laidOut * strip.slot) / 2
+                startY: strip.height / 2
+                PathLine { relativeX: strip.laidOut * strip.slot; relativeY: 0 }
+            }
             model: Themes.list
 
             Component.onCompleted: {
                 const name = (Themes.target ?? Theme.current)?.name
                 const active = Themes.list.findIndex(t => t.name === name)
                 strip.currentIndex = Math.max(0, active)
-                strip.positionViewAtIndex(strip.currentIndex, ListView.Contain)
+                strip.positionViewAtIndex(strip.currentIndex, PathView.Center)
+                strip.placed = true
             }
 
             delegate: Rectangle {
@@ -86,7 +101,7 @@ Item {
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
-                opacity: ListView.isCurrentItem ? 1 : 0.4
+                opacity: PathView.isCurrentItem ? 1 : 0.4
 
                 Behavior on opacity { NumberAnimation { duration: Theme.motionMicro; easing.type: Theme.snapEasing } }
 

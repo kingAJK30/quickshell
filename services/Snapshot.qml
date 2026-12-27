@@ -28,6 +28,14 @@ Singleton {
     function take() {
         root.ready = false
         root.count++
+        tree.pictures = true
+        tree.running = true
+    }
+
+    // Only which windows there are, without pictures.
+    function look() {
+        root.ready = false
+        tree.pictures = false
         tree.running = true
     }
 
@@ -54,6 +62,7 @@ Singleton {
 
     Process {
         id: tree
+        property bool pictures: false
         command: ["swaymsg", "-r", "-t", "get_tree"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -65,7 +74,7 @@ Singleton {
                     console.warn("Snapshot: could not read sway's tree:", e)
                 }
                 root.windows = windows
-                grab.take()
+                if (tree.pictures) grab.take()
             }
         }
     }

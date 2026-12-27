@@ -360,7 +360,7 @@ PanelWindow {
         }
         function wave(i) {
             const w = Themes.waves[i]
-            return w ? [w.progress(win.screen.name), usable(w.picture)] : [0, 0]
+            return w ? [w.progress, usable(w.picture)] : [0, 0]
         }
 
         function texture(picture) {
@@ -405,7 +405,7 @@ PanelWindow {
         property real cleanOf: usable(Themes.maxPictures + 1) ? Themes.pictures.indexOf(Themes.cleanTheme) + 1 : 0
         property var rebuilt: rebuiltTexture
         property real rebuiltOf: Themes.rebuilt ? Themes.pictures.indexOf(Themes.rebuilt.theme.name) + 1 : 0
-        property real last: Themes.waves.length ? Themes.waves[Themes.waves.length - 1].progress(win.screen.name) : 1
+        property real last: Themes.waves.length ? Themes.waves[Themes.waves.length - 1].progress : 1
         property vector4d barRect: Themes.barGrabbed
             ? Qt.vector4d(Theme.barMargin, Theme.barMargin, barPicture.width, barPicture.height)
             : Qt.vector4d(0, 0, 0, 0)
