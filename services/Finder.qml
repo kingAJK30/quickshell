@@ -9,7 +9,7 @@ import "fuzzy.js" as Fuzzy
 Singleton {
     id: root
 
-    readonly property var tabs: ["APPS", "ACTIONS", "WINDOWS", "ALL"]
+    readonly property var tabs: ["APPS", "ACTIONS", "WINDOWS", "ALL", "VOLUME"]
     // Second entries for an app that is listed already.
     readonly property var extras: ["footclient", "foot-server", "blueman-adapters"]
     readonly property var apps: DesktopEntries.applications.values.filter(e => !e.noDisplay && !root.extras.includes(e.id))
@@ -33,6 +33,7 @@ Singleton {
         case "APPS": return searching ? root.items("ALL", true) : root.apps
         case "ACTIONS": return Actions.all.concat(Actions.keyGroups, searching ? [] : Actions.ways)
         case "WINDOWS": return Actions.windows
+        case "VOLUME": return Actions.volumes
         case "ALL": return root.apps.concat(Actions.all, Actions.windows, searching ? Actions.keyGroups : [])
         default: return Actions.own.filter(action => action.tab === tab)
         }
@@ -108,7 +109,7 @@ Singleton {
     }
 
     function remember(item, query) {
-        if (["window", "answer", "web"].includes(item.id) || Actions.ways.includes(item)) return
+        if (["window", "answer", "web", "stream"].includes(item.id) || Actions.ways.includes(item)) return
         const uses = Object.assign({}, root.uses)
         uses[item.id] = { count: root.usage(item.id) + 1, at: Date.now() }
         root.uses = uses

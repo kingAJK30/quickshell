@@ -6,8 +6,8 @@ Island {
     id: root
     required property var hostWindow
 
-    Tray { hostWindow: root.hostWindow }
-    Volume {}
+    Tray {}
+    Volume { hostWindow: root.hostWindow }
     BarText { text: "CPU " + Stats.cpu + "%" }
     BarText { text: "RAM " + Stats.ramUsedGb.toFixed(1) + "G" }
     BarText {

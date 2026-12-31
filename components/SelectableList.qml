@@ -7,7 +7,9 @@ import "../services"
 // model, how to label an item, an optional right-aligned status string, and
 // what activating one does. Owning `selected` and its up/down clamp here means
 // a caller can never key the clamp bound off the wrong length or forget to reset it when the model
-// changes. With maxVisible, a longer list scrolls.
+// changes. With maxVisible, a longer list scrolls. Items that levelFor gives 0 to 1
+// for get a slider, which calls setLevel(item, level), or adjust(item, -1 or 1)
+// for the mouse wheel.
 Item {
     id: root
     required property var model
@@ -15,6 +17,9 @@ Item {
     required property var activate
     property var statusFor: null
     property int statusWidth: 70
+    property var levelFor: null
+    property var setLevel: null
+    property var adjust: null
     property int selected: 0
     property int maxVisible: 0 // 0 shows all
     readonly property int rowHeight: 28
@@ -47,8 +52,11 @@ Item {
         model: root.model
 
         delegate: Rectangle {
+            id: row
             required property var modelData
             required property int index
+            readonly property real level: root.levelFor ? root.levelFor(modelData) : -1
+            readonly property bool hasLevel: level >= 0
 
             width: root.width
             height: root.rowHeight
@@ -65,7 +73,7 @@ Item {
                 // Anchoring to a sibling whose own width tracks its text
                 // content made both texts re-layout/re-elide together on
                 // every status change, which could visibly glitch mid-frame.
-                anchors.right: root.statusFor ? statusLabel.left : parent.right
+                anchors.right: row.hasLevel ? slider.left : root.statusFor ? statusLabel.left : parent.right
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
                 text: root.labelFor(modelData)
@@ -77,7 +85,7 @@ Item {
                 id: statusLabel
                 visible: !!root.statusFor
                 // Nothing to say leaves the room to a long label.
-                width: text === "" ? 0 : root.statusWidth
+                width: text === "" ? 0 : row.hasLevel ? 48 : root.statusWidth
                 horizontalAlignment: Text.AlignRight
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
@@ -90,6 +98,43 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 onClicked: root.activate(modelData)
+                onWheel: wheel => {
+                    if (row.hasLevel && wheel.angleDelta.y !== 0) root.adjust(row.modelData, wheel.angleDelta.y > 0 ? 1 : -1)
+                    else wheel.accepted = false
+                }
+            }
+
+            Rectangle {
+                id: slider
+                visible: row.hasLevel
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.right: statusLabel.left
+                width: 140
+                height: 10
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.border
+
+                Rectangle {
+                    x: 2
+                    y: 2
+                    width: Math.round((parent.width - 4) * Math.min(1, Math.max(0, row.level)))
+                    height: parent.height - 4
+                    color: Theme.fg
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.topMargin: -9
+                    anchors.bottomMargin: -9
+                    preventStealing: true // from the list, which scrolls by dragging
+                    function set(x) { root.setLevel(row.modelData, Math.max(0, Math.min(1, (x - 2) / (width - 4)))) }
+                    onPressed: mouse => {
+                        root.selected = row.index
+                        set(mouse.x)
+                    }
+                    onPositionChanged: mouse => set(mouse.x)
+                }
             }
         }
     }

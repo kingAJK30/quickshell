@@ -7,9 +7,9 @@ Item {
     id: root
 
     readonly property int inset: 6
-    // The short list this was opened on, if any, comes before the usual tabs.
-    readonly property var tabs: (Dock.view ? [Dock.view] : []).concat(Finder.tabs)
-    property string tab: root.tabs[0]
+    // A short list this was opened on comes before the usual tabs, unless it is one.
+    readonly property var tabs: (Dock.view && !Finder.tabs.includes(Dock.view) ? [Dock.view] : []).concat(Finder.tabs)
+    property string tab: Dock.view || root.tabs[0]
     // Something that asks for a second Enter, after the first.
     property string armed: ""
     // Showing what the AI says instead of the list.
@@ -55,12 +55,19 @@ Item {
         target: Dock
         function onViewChanged() {
             search.text = ""
-            root.show(root.tabs[0])
+            root.show(Dock.view || root.tabs[0])
         }
     }
     Connections {
         target: Actions
         function onAllChanged() { root.refresh() }
+        // Apps start and stop playing at any time, so stay on the same one.
+        function onVolumesChanged() {
+            if (root.tab !== "VOLUME") return
+            const old = root.current
+            root.refresh()
+            list.selected = Math.max(0, root.entries.findIndex(e => e.id === old?.id && e.name === old?.name))
+        }
     }
     Connections {
         target: Finder
@@ -157,6 +164,9 @@ Item {
             labelFor: item => item.name
             statusFor: item => root.status(item)
             statusWidth: 160
+            levelFor: item => item.level?.() ?? -1
+            setLevel: (item, level) => item.setLevel(level)
+            adjust: (item, step) => item.adjust(step)
             onSelectedChanged: root.armed = ""
             activate: item => {
                 // A group of keys is only there to look at.

@@ -5,6 +5,8 @@ Right 1.0 Right.qml
 Clock 1.0 Clock.qml
 Volume 1.0 Volume.qml
 Tray 1.0 Tray.qml
+TrayIcon 1.0 TrayIcon.qml
+TrayMenu 1.0 TrayMenu.qml
 WindowTitle 1.0 WindowTitle.qml
 Workspaces 1.0 Workspaces.qml
 Equalizer 1.0 Equalizer.qml

@@ -21,8 +21,8 @@ Singleton {
     readonly property var pinnedModes: Object.keys(root.modes).filter(m => root.modes[m].pinned)
     readonly property bool pinned: pinnedModes.includes(mode)
 
-    // Ways into the action menu that start on a tab of their own.
-    readonly property var views: ({ ask: "ASK", session: "POWER", control: "TOGGLES" })
+    // Ways into the action menu that start on another tab than its first.
+    readonly property var views: ({ ask: "ASK", session: "POWER", control: "TOGGLES", volume: "VOLUME" })
     readonly property var targets: root.pinnedModes.concat(Object.keys(root.views))
     // The tab the menu was opened on, "" for its usual one.
     property string view: ""
@@ -50,11 +50,24 @@ Singleton {
     property var toastQueue: []
     property var currentToast: null
 
-    function openMode(m) {
+    // screenName: where to open it, the focused screen if left out.
+    function openMode(m, screenName) {
         root.pendingMode = root.views[m] ? "launcher" : m
         root.pendingView = root.views[m] ?? ""
         root.closeWanted = false
-        focusQuery.restart()
+        if (screenName) root.showPending(screenName)
+        else focusQuery.restart()
+    }
+
+    function showPending(screenName) {
+        root.activeScreenName = screenName
+        const open = () => {
+            root.view = "" // so that asking for the same one again counts as a change
+            root.view = root.pendingView
+            root.mode = root.pendingMode
+        }
+        if (root.pendingMode === "wallpaper" && root.mode === "idle") Themes.prepare(open)
+        else open()
     }
 
     RestartableProcess {
@@ -62,19 +75,11 @@ Singleton {
         command: ["swaymsg", "-t", "get_outputs"]
         stdout: StdioCollector {
             onStreamFinished: {
+                let name = ""
                 try {
-                    const outputs = JSON.parse(text)
-                    const focused = outputs.find(o => o.focused)
-                    root.activeScreenName = focused ? focused.name : ""
-                } catch (e) {
-                    root.activeScreenName = ""
-                }
-                const open = () => {
-                    root.view = root.pendingView
-                    root.mode = root.pendingMode
-                }
-                if (root.pendingMode === "wallpaper" && root.mode === "idle") Themes.prepare(open)
-                else open()
+                    name = JSON.parse(text).find(o => o.focused)?.name ?? ""
+                } catch (e) {}
+                root.showPending(name)
             }
         }
     }

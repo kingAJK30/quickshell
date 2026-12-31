@@ -8,6 +8,16 @@ let
     inherit schemes;
     inherit (cfg) themes defaultTheme;
   };
+  # Tray icons and their menus ask for icons by name, and without a theme there are
+  # none (shell.qml selects this one). Adwaita has only the symbolic icons, and
+  # doesn't look for the rest in its legacy half by itself.
+  iconTheme = pkgs.writeTextDir "share/icons/quickshell/index.theme" ''
+    [Icon Theme]
+    Name=quickshell
+    Comment=Both halves of Adwaita
+    Inherits=Adwaita,AdwaitaLegacy
+    Hidden=true
+  '';
   font = default: description: lib.mkOption {
     type = lib.types.either lib.types.str lib.types.int;
     inherit default description;
@@ -80,6 +90,9 @@ in
       pkgs.cava
       pkgs.grim
       pkgs.wl-clipboard
+      pkgs.adwaita-icon-theme
+      pkgs.adwaita-icon-theme-legacy
+      iconTheme
     ]
     ++ lib.optional themed theme-switch;
 

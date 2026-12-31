@@ -19,7 +19,7 @@ the desktop to match.
 - **Bar:** workspaces, window title, tray, volume, CPU/RAM/GPU/VRAM, clock.
 - **Island modes:** equalizer (idle), toast, launcher, Ollama chat, session
   menu (lock, logout, suspend, reboot, shutdown), control center (Bluetooth,
-  do-not-disturb, volume).
+  do-not-disturb, volume), and a volume mixer with a slider per app.
 - **Notifications:** Quickshell is the DBus notification daemon, so swaync,
   mako and similar must not be running.
 - **Lock screen:** Wayland session lock with PAM authentication.
@@ -86,10 +86,14 @@ quickshell ipc call launcher open   # the action menu; or: close
 quickshell ipc call ask open        # the same menu, ready for a question
 quickshell ipc call session open    # the same menu, on the power options
 quickshell ipc call control open    # the same menu, on volume, Bluetooth, ...
+quickshell ipc call volume open     # the same menu, on the volume of each app
 quickshell ipc call wallpaper open  # Left/Right switches live, Enter or Escape closes
 quickshell ipc call dnd toggle
 quickshell ipc call lock lock       # or: unlock
 ```
+
+On the bar, click VOL for the mixer, middle-click to mute, scroll to change the
+volume and right-click for pavucontrol.
 
 Example sway bindings:
 

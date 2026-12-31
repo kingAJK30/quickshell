@@ -1,4 +1,5 @@
 //@ pragma UseQApplication
+//@ pragma IconTheme quickshell
 import QtQuick
 import Quickshell
 import "modules"

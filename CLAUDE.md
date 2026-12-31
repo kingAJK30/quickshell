@@ -36,7 +36,7 @@ fonts or the ollama model change.
   - `services/`: the four singletons (`Theme`, `Stats`, `Dock`, `OllamaConfig`) plus
     `RestartableProcess`, a small process-restart helper they rely on.
   - `modules/`: composed feature widgets — one per bar feature (`Bar`, `Left`,
-    `Center`, `Right`, `Clock`, `Volume`, `Tray`, `WindowTitle`, `Workspaces`,
+    `Center`, `Right`, `Clock`, `Volume`, `Tray`, `TrayMenu`, `WindowTitle`, `Workspaces`,
     `Equalizer`, `Toast`, `Launcher`, `Answer`) plus `cava.conf`.
   A new file goes in whichever of the three matches its role, plus a line in that
   directory's `qmldir`.
@@ -58,12 +58,14 @@ fonts or the ollama model change.
 - `Launcher.qml` is the action menu (Super+Space). `Finder.qml` decides what it lists,
   runs it, and sorts by use; usage and past choices are in
   `~/.local/state/quickshell-apps.json`. The matching itself is `fuzzy.js`, plain
-  functions without any QML. `ask`, `session` and `control` over IPC are the same
-  menu, opened on a tab of its own (`Dock.views`). Something that fits in a list
+  functions without any QML. `ask`, `session`, `control` and `volume` over IPC are the same
+  menu, opened on another tab (`Dock.views`), which is added in front if it isn't a usual one. Something that fits in a list
   goes in the menu, not in a new mode, and is listed once.
 - `Actions.qml` is everything the menu can do besides starting apps. A new action is
   one entry in `own`; the fields are explained at the top. Anything that ends the
   session needs `confirm`.
+- The `VOLUME` tab (`Actions.volumes`, last in the menu, also opened by clicking VOL) has a slider for the system and for
+  each app that is playing. `VolumeControl` groups streams by app, so a browser is one row.
 - `Shortcuts.qml` reads sway's key bindings from the running config, for the menu's
   ACTIONS tab and the hotkeys next to its items. A new binding shows up by itself; give
   it a readable name in `shortcuts.js`. An item in `Actions.qml` shows its hotkey
@@ -107,7 +109,14 @@ fonts or the ollama model change.
 - `Center.qml` holds two loaders so one mode fades into the next. A mode item that
   never resizes can set `centered: true`.
 - `trayicon.frag` (compiled like `reveal.frag`) tints colorless tray icons to the
-  theme and leaves colored ones alone unless they would be hard to see.
+  theme and leaves colored ones alone unless they would be hard to see. It also
+  replaces the pink and black square Quickshell gives for an icon it can't find, by
+  the app's first letter. Draw icons that apps name with `TrayIcon`, never a plain `Image`.
+- Icons by name come from the `quickshell` icon theme (`iconTheme` in
+  `nix/home-manager.nix`, chosen in `shell.qml`). It isn't in this repo, so until it is
+  installed `qs -p .` shows letters, and menus without icons.
+- `TrayMenu.qml` draws the tray's menus itself, as Qt's own can't tint or drop icons.
+  Show a popup only once it has its content: one that starts out empty stays blank.
 - `nix/theme/`: the `theme-switch` command, which themes the whole desktop.
   It renders every file in
   `templates/` with matugen to `~/.local/state/theme/`, changes the wallpaper
@@ -138,8 +147,8 @@ fonts or the ollama model change.
 - Use `font.pointSize`, not `pixelSize`. Theme sizes are points.
 - Files that use QtQuick types (`color`, `Item`, ...) need `import QtQuick`.
 - Delegates use `required property var modelData`.
-- Look: sharp corners, 1px `Theme.border` outlines, text only. Tray icons and
-  the wallpaper picker's thumbnails are the only exceptions. Right-side modules are `BarText`, which draws its own
+- Look: sharp corners, 1px `Theme.border` outlines, text only. Tray icons, the icons in
+  their menus and the wallpaper picker's thumbnails are the only exceptions. Right-side modules are `BarText`, which draws its own
   left divider.
 
 ## Verifying

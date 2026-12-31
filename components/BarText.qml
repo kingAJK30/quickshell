@@ -19,7 +19,7 @@ BarItem {
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: mouse => root.clicked(mouse)
         onWheel: wheel => root.scrolled(wheel.angleDelta.y)
     }

@@ -9,6 +9,7 @@ import Quickshell.Wayland
 //   mode     what Dock.openMode should open, instead of execute
 //   state    function giving the text for how it is now; the menu stays open
 //   adjust   function for Left and Right, given -1 or 1
+//   level    function giving 0 to 1, shown as a slider; needs setLevel and adjust
 //   confirm  needs a second Enter
 //   hint     what to say on the right when there is no hotkey
 //   delay    milliseconds to wait for the menu to be gone
@@ -20,10 +21,12 @@ Singleton {
         { id: "wallpaper", name: "Wallpaper", keywords: ["theme", "background", "colors"], mode: "wallpaper" },
         { id: "ask", name: "Ask AI", keywords: ["ollama", "chat", "question", "assistant"], mode: "ask" },
         {
-            id: "volume", name: "Volume", keywords: ["sound", "audio", "mute", "unmute", "speaker"], tab: "TOGGLES",
-            state: () => VolumeControl.muted ? "MUTED" : "← " + Math.round(VolumeControl.volume * 100) + "% →",
+            id: "volume", name: "Volume", keywords: ["sound", "audio", "mute", "unmute", "speaker", "system"], tab: "TOGGLES",
+            state: () => VolumeControl.muted ? "MUTED" : Math.round(VolumeControl.volume * 100) + "%",
+            level: () => VolumeControl.volume, setLevel: level => VolumeControl.setVolume(level),
             execute: () => VolumeControl.toggleMute(), adjust: step => VolumeControl.adjustVolume(step * 0.05)
         },
+        { id: "mixer", name: "App volumes", keywords: ["mixer", "sound", "audio", "programs"], mode: "volume" },
         {
             id: "microphone", name: "Microphone", keywords: ["mic", "mute", "unmute", "input"], tab: "TOGGLES",
             state: () => VolumeControl.micMuted ? "MUTED" : "ON", execute: () => VolumeControl.toggleMicMute()
@@ -77,6 +80,16 @@ Singleton {
         id: "window", name: window.title || window.appId, keywords: [window.appId], hint: window.appId,
         delay: 60, execute: () => window.activate()
     }))
+
+    // Everything with a volume of its own. The apps are only listed here: in a
+    // search they would look just like the apps themselves.
+    readonly property var volumes: root.own.filter(action => action.id === "volume").concat(VolumeControl.apps.map(app => ({
+        id: "stream", name: app, keywords: [], keys: "",
+        state: () => VolumeControl.appMuted(app) ? "MUTED" : Math.round(VolumeControl.appVolume(app) * 100) + "%",
+        level: () => VolumeControl.appVolume(app), setLevel: level => VolumeControl.setAppVolume(app, level),
+        execute: () => VolumeControl.toggleAppMute(app),
+        adjust: step => VolumeControl.setAppVolume(app, VolumeControl.appVolume(app) + step * 0.05)
+    })))
 
     function system(command) { Quickshell.execDetached(["systemctl", command]) }
 
